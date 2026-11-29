@@ -428,6 +428,17 @@ $('#nav').addEventListener('click',e=>{
   tab=b.dataset.tab;document.querySelector('.mobile-more')?.remove();render();
 });
 
+async function updateSyncCodeId(){
+  const el=$('#syncCodeId');if(!el)return;
+  const code=(localStorage.getItem(SYNC_KEY)||'').trim();
+  if(!code){el.textContent='ID synchronizacji: brak połączenia';return}
+  try{
+    const bytes=new TextEncoder().encode('dziennik-kotow:'+code);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    const hex=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    el.textContent='ID synchronizacji: '+hex.slice(0,12)+'…';
+  }catch{el.textContent='ID synchronizacji niedostępne'}
+}
 function render(){
   if($('#schoolName'))$('#schoolName').textContent=db.school||'EduKot';if($('#className'))$('#className').textContent=db.klass;
   document.title='EduKot – Panel nauczyciela';
@@ -437,6 +448,7 @@ function render(){
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
+  if(tab==='ustawienia')updateSyncCodeId();
   const active=$('#nav').querySelector('button.active');
   if(active){active.classList.remove('ios-replay');void active.offsetWidth;active.classList.add('ios-replay')}
 }
@@ -575,6 +587,7 @@ function vUstawienia(){
   <div class="toolbar"><input type="password" id="syncCode" placeholder="kod synchronizacji" autocomplete="off" style="max-width:240px" value="${esc(localStorage.getItem(SYNC_KEY)||'')}">
   <button class="btn primary" data-act="synclink">${hasCode()?'Zapisz kod':'Połącz'}</button>
   ${hasCode()?'<button class="btn" data-act="syncnow">Synchronizuj teraz</button><button class="btn danger" data-act="syncoff">Odłącz</button>':''}</div>
+  <div id="syncCodeId" class="note" style="margin-top:8px">ID synchronizacji: …</div>
   <h2 style="margin-top:22px">Kopia zapasowa</h2>
   <p class="note">Dane są tylko w tej przeglądarce. Jeśli wyczyścisz dane przeglądarki, znikną, więc od czasu do czasu pobierz kopię.</p>
   <div class="toolbar"><button class="btn" data-act="export">⬇️ Pobierz kopię</button>
