@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createCipheriv, randomBytes } from "node:crypto";
 
 function send(res, status, data) {
   res.status(status).json(data);
@@ -27,8 +27,15 @@ export default async function handler(req, res) {
     return send(res, 500, { error: "Brakuje ustawień bazy Upstash w Vercel" });
   }
 
-  // Kod synchronizacji nie jest zapisywany jako klucz w bazie.
+  // Oryginalny kod zapisujemy wyłącznie w postaci AES-256-GCM; klucz wynika z sekretu Upstash.
   const keyHash = createHash("sha256").update("dziennik-kotow:" + code).digest("hex");
+  function encryptSyncCode(value) {
+    const key = createHash("sha256").update("edukot-sync-code:" + redisToken).digest();
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", key, iv);
+    const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+    return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
+  }
   const redisKey = "dziennik-kotow:sync:" + keyHash;
 
   try {
@@ -88,6 +95,17 @@ export default async function handler(req, res) {
 
     // PIN pozostaje lokalny na urządzeniu — tak jak w kodzie strony.
     delete data.pinHash;
+
+    const encryptedCode = encryptSyncCode(code);
+    const codeResponse = await fetch(redisUrl, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["SET", "dziennik-kotow:sync-code:" + keyHash, encryptedCode])
+    });
+    const codeResult = await codeResponse.json();
+    if (!codeResponse.ok || codeResult.error || codeResult.result !== "OK") {
+      return send(res, 502, { error: "Błąd zapisu kodu synchronizacji" });
+    }
 
     const response = await fetch(redisUrl, {
       method: "POST",
