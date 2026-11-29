@@ -96,17 +96,8 @@ export default async function handler(req, res) {
     // PIN pozostaje lokalny na urządzeniu — tak jak w kodzie strony.
     delete data.pinHash;
 
-    const encryptedCode = encryptSyncCode(code);
-    const codeResponse = await fetch(redisUrl, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify(["SET", "dziennik-kotow:sync-code:" + keyHash, encryptedCode])
-    });
-    const codeResult = await codeResponse.json();
-    if (!codeResponse.ok || codeResult.error || codeResult.result !== "OK") {
-      return send(res, 502, { error: "Błąd zapisu kodu synchronizacji" });
-    }
-
+    // Najpierw zapisujemy właściwe dane synchronizacji, aby dodatkowy zapis
+    // kopii kodu dla panelu admina nigdy nie blokował działania dziennika.
     const response = await fetch(redisUrl, {
       method: "POST",
       headers: {
@@ -119,6 +110,21 @@ export default async function handler(req, res) {
     const result = await response.json();
     if (!response.ok || result.error || result.result !== "OK") {
       return send(res, 502, { error: "Błąd zapisu do bazy danych" });
+    }
+
+    // To tylko dodatkowa funkcja panelu admina. Jej błąd nie przerywa synchronizacji.
+    try {
+      const encryptedCode = encryptSyncCode(code);
+      await fetch(redisUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${redisToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(["SET", "dziennik-kotow:sync-code:" + keyHash, encryptedCode])
+      });
+    } catch {
+      // Synchronizacja danych pozostaje udana.
     }
 
     return send(res, 200, { ok: true });
