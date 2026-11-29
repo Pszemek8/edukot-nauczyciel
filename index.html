@@ -448,7 +448,11 @@ function render(){
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
-  if(tab==='ustawienia')updateSyncCodeId();
+  if(tab==='ustawienia'){updateSyncCodeId();
+    const input=$('#syncCode'),show=$('#toggleSyncCode'),copy=$('#copySyncCode');
+    if(show)show.onclick=()=>{input.type=input.type==='password'?'text':'password';show.textContent=input.type==='password'?'👁️ Pokaż kod':'🙈 Ukryj kod'};
+    if(copy)copy.onclick=async()=>{const value=input.value.trim();if(!value){alert('Brak kodu synchronizacji do skopiowania.');return}try{await navigator.clipboard.writeText(value);copy.textContent='✅ Skopiowano!';setTimeout(()=>copy.textContent='📋 Kopiuj kod',1600)}catch{input.type='text';input.focus();input.select();alert('Nie udało się skopiować automatycznie. Kod został zaznaczony — skopiuj go ręcznie.')}};
+  }
   const active=$('#nav').querySelector('button.active');
   if(active){active.classList.remove('ios-replay');void active.offsetWidth;active.classList.add('ios-replay')}
 }
@@ -585,6 +589,7 @@ function vUstawienia(){
   <h2 style="margin-top:22px">Synchronizacja ☁️</h2>
   <p class="note">Kod synchronizacji łączy urządzenia z tym samym dziennikiem. Wpisz ten sam kod na każdym urządzeniu — dodatkowy PIN synchronizacji nie jest już potrzebny. Wygrywa ostatnia zmiana, więc nie edytuj dziennika na dwóch urządzeniach naraz.</p>
   <div class="toolbar"><input type="password" id="syncCode" placeholder="kod synchronizacji" autocomplete="off" style="max-width:240px" value="${esc(localStorage.getItem(SYNC_KEY)||'')}">
+  <button class="btn" type="button" id="toggleSyncCode">👁️ Pokaż kod</button><button class="btn" type="button" id="copySyncCode">📋 Kopiuj kod</button>
   <button class="btn primary" data-act="synclink">${hasCode()?'Zapisz kod':'Połącz'}</button>
   ${hasCode()?'<button class="btn" data-act="syncnow">Synchronizuj teraz</button><button class="btn danger" data-act="syncoff">Odłącz</button>':''}</div>
   <div id="syncCodeId" class="note" style="margin-top:8px">ID synchronizacji: …</div>
