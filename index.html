@@ -227,61 +227,6 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
 .maintenance-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(23,24,39,.94);color:#fff;text-align:center}
 .maintenance-box{width:min(560px,100%);padding:30px 24px;border:1px solid #ffffff44;border-radius:22px;background:#ffffff14;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .maintenance-box .icon{font-size:54px}.maintenance-box h2{color:#fff;font-size:34px}.maintenance-box p{font-size:20px;line-height:1.45}
-/* Liquid Glass Menu Bar – liquidGL */
-body{padding-bottom:112px}
-nav#nav{
-  position:fixed;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);z-index:100;
-  display:flex;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:0;
-  width:max-content;max-width:calc(100vw - 16px);padding:7px;
-  background:rgba(234,234,236,.82);backdrop-filter:blur(20px) saturate(160%);
-  -webkit-backdrop-filter:blur(20px) saturate(160%);
-  border:1px solid rgba(255,255,255,.62);border-radius:999px;
-  box-shadow:0 10px 34px rgba(0,0,0,.15),inset 0 0 0 .5px rgba(0,0,0,.04);
-  overflow:visible;
-}
-nav#nav button{
-  position:relative;z-index:2;flex:1 1 0;width:clamp(58px,7.2vw,82px);min-width:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  padding:8px 3px 7px;border:0;border-radius:999px;background:transparent;
-  color:#555;font:500 12px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  white-space:nowrap;cursor:pointer;transition:color .18s ease,transform .2s ease;
-}
-nav#nav button span:first-child{font-size:21px;line-height:1.1}
-nav#nav button span:last-child{font-size:10px;line-height:1.1}
-nav#nav button.active{background:transparent;color:#f13545;font-weight:650}
-nav#nav button:active{transform:scale(.91)}
-nav#nav .liquid-lens{
-  position:absolute;z-index:1;top:6px;bottom:6px;left:7px;width:0;
-  border-radius:999px;pointer-events:none;will-change:left,width,transform;
-  background:rgba(255,255,255,.16);
-  transition:left .62s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1);
-}
-:root.dark nav#nav{
-  background:rgba(35,39,48,.82);border-color:rgba(255,255,255,.16);
-  box-shadow:0 10px 34px rgba(0,0,0,.35),inset 0 0 0 .5px rgba(255,255,255,.04);
-}
-:root.dark nav#nav button{color:#d2d6e0}
-:root.dark nav#nav button.active{color:#ff7180}
-@media(max-width:700px){
-  body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  header.top{padding:10px 14px;gap:8px}
-  header.top .logo{font-size:30px}
-  header.top h1{font-size:27px}
-  header.top .sp{flex:1}
-  main{padding:16px 14px 24px 28px}
-  main::before{left:18px}
-  nav#nav{bottom:calc(9px + env(safe-area-inset-bottom));padding:5px;max-width:calc(100vw - 12px)}
-  nav#nav button{width:clamp(54px,17vw,68px);padding:7px 1px 6px;gap:3px}
-  nav#nav button span:first-child{font-size:19px}
-  nav#nav button span:last-child{font-size:9px}
-  .row{gap:7px;padding:9px}
-  .row .name{min-width:100%}
-  .btn{min-height:38px}
-}
-@media(prefers-reduced-motion:reduce){
-  nav#nav button,nav#nav .liquid-lens{transition:none!important}
-}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -328,7 +273,6 @@ nav#nav .liquid-lens{
 
 <dialog id="dlg"><form id="mf"><div id="dlgBody"></div></form></dialog>
 
-<script src="https://cdn.jsdelivr.net/gh/naughtyduk/liquidGL@main/scripts/liquidGL.js"></script>
 <script>
 /* ============ Dane ============ */
 const KEY='dziennik-kotow-v1';
@@ -400,7 +344,7 @@ async function key(k){
     else{pinBuf='';pinFirst='';pinStep='set1';drawPin();$('#lockMsg').textContent='PIN-y się różniły, ustaw jeszcze raz'}
   }
 }
-function unlock(){pinBuf='';$('#lock').classList.add('hidden');$('#app').classList.remove('hidden');render();requestAnimationFrame(()=>{initLiquidMenuBar();updateLiquidLens()});syncNow()}
+function unlock(){pinBuf='';$('#lock').classList.add('hidden');$('#app').classList.remove('hidden');render();syncNow()}
 async function passkeyRequest(action,body={},pin=''){
   const response=await fetch('/api/passkey'+(action==='status'?'?action=status':''),{
     method:action==='status'?'GET':'POST',
@@ -464,56 +408,10 @@ const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚
 let tab='oceny',attDate=today(),remarkKid='';
 const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia']];
 function isMoreTabActive(){return window.matchMedia('(max-width:700px)').matches&&!MOBILE_TABS.slice(0,4).some(([id])=>id===tab)}
-function destroyLiquidMenuBar(){
-  if(window.edukotLiquidGlass){
-    try{window.edukotLiquidGlass.destroy()}catch{}
-    window.edukotLiquidGlass=null;
-  }
-}
-function updateLiquidLens(){
-  const nav=$('#nav'),lens=$('#navLens');
-  if(!nav||!lens)return;
-  const active=nav.querySelector('button.active');
-  if(!active)return;
-  lens.style.left=active.offsetLeft+'px';
-  lens.style.width=active.offsetWidth+'px';
-}
-function initLiquidMenuBar(){
-  const lens=$('#navLens');
-  if(!lens||!window.liquidGL||window.edukotLiquidGlass)return;
-  try{
-    window.edukotLiquidGlass=liquidGL({
-      target:'#navLens',
-      snapshot:'body',
-      resolution:2,
-      refraction:0.016,
-      aberration:0.65,
-      bevelDepth:0.014,
-      bevelWidth:0.071,
-      frost:0,
-      shadow:true,
-      specular:true,
-      reveal:'fade',
-      tilt:false,
-      draggable:false,
-      interaction:'fluid',
-      interactionStrength:0.5,
-      interactionRadius:0.65,
-      interactionViscosity:0.25,
-      magnify:1.04,
-      tint:'rgba(255,255,255,0.18)'
-    });
-    liquidGL.registerDynamic(Array.from($('#nav').querySelectorAll('button')));
-  }catch(error){console.warn('Nie udało się uruchomić Liquid Glass:',error)}
-}
 function drawNav(){
-  destroyLiquidMenuBar();
   const small=window.matchMedia('(max-width:700px)').matches;
-  $('#nav').innerHTML=(small?MOBILE_TABS.slice(0,4).map(([id,icon,label])=>`<button data-tab="${id}" aria-label="${label}"><span>${icon}</span><span>${label}</span></button>`).join('')+`<button data-tab="more" aria-label="Więcej"><span>•••</span><span>Więcej</span></button>`:TABS.map(([id,l])=>{const parts=l.match(/^(\\S+)\\s+(.+)$/);return `<button data-tab="${id}"><span>${parts?parts[1]:''}</span><span>${parts?parts[2]:l}</span></button>`}).join(''));
-  $('#nav').insertAdjacentHTML('beforeend','<div class="liquid-lens" id="navLens" aria-hidden="true"></div>');
+  $('#nav').innerHTML=(small?MOBILE_TABS.slice(0,4).map(([id,icon,label])=>`<button data-tab="${id}" aria-label="${label}"><span>${icon}</span><span>${label}</span></button>`).join('')+`<button data-tab="more" aria-label="Więcej"><span>•••</span><span>Więcej</span></button>`:TABS.map(([id,l])=>{const parts=l.match(/^(\S+)\s+(.+)$/);return `<button data-tab="${id}"><span>${parts?parts[1]:''}</span><span>${parts?parts[2]:l}</span></button>`}).join(''));
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab||(b.dataset.tab==='more'&&isMoreTabActive())));
-  updateLiquidLens();
-  if(!$('#app').classList.contains('hidden'))requestAnimationFrame(()=>{initLiquidMenuBar();updateLiquidLens()});
 }
 drawNav();
 window.addEventListener('resize',drawNav);
@@ -523,7 +421,7 @@ $('#nav').addEventListener('click',e=>{
     const choices=MOBILE_TABS.slice(4);
     const menu=document.createElement('div');menu.className='mobile-more';
     menu.innerHTML=choices.map(([id,icon,label])=>`<button data-tab="${id}">${icon} ${label}</button>`).join('');
-    Object.assign(menu.style,{position:'fixed',bottom:'calc(88px + env(safe-area-inset-bottom))',right:'14px',zIndex:110,background:'var(--soft)',border:'1px solid var(--line)',borderRadius:'18px',padding:'8px',boxShadow:'0 5px 24px #0003',display:'grid',gap:'4px'});
+    Object.assign(menu.style,{position:'fixed',bottom:'calc(88px + env(safe-area-inset-bottom))',right:'14px',zIndex:40,background:'var(--soft)',border:'1px solid var(--line)',borderRadius:'18px',padding:'8px',boxShadow:'0 5px 24px #0003',display:'grid',gap:'4px'});
     menu.querySelectorAll('button').forEach(x=>{x.style.cssText='border:0;border-radius:12px;padding:10px 18px;background:transparent;color:var(--ink);text-align:left;font:inherit';x.addEventListener('click',()=>{tab=x.dataset.tab;menu.remove();render()})});
     document.querySelector('.mobile-more')?.remove();document.body.append(menu);return;
   }
@@ -544,7 +442,7 @@ async function updateSyncCodeId(){
 function render(){
   if($('#schoolName'))$('#schoolName').textContent=db.school||'EduKot';if($('#className'))$('#className').textContent=db.klass;
   document.title='EduKot – Panel nauczyciela';
-  [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab||(b.dataset.tab==='more'&&isMoreTabActive())));updateLiquidLens();
+  [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
   main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia}[tab]();
   main.classList.remove('ios-enter');
