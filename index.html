@@ -282,13 +282,6 @@ nav#nav .liquid-lens{
 @media(prefers-reduced-motion:reduce){
   nav#nav button,nav#nav .liquid-lens{transition:none!important}
 }
-
-/* iPhone-style tab layout: icon above, title below */
-nav#nav button{min-height:56px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 4px 6px;text-align:center}
-nav#nav button .nav-icon{display:block;order:0;font-size:22px;line-height:1;min-height:22px}
-nav#nav button .nav-label{display:block;order:1;font-size:10px;line-height:1.1;font-weight:500;letter-spacing:.05px}
-nav#nav button.active .nav-label{font-weight:650}
-@media(max-width:700px){nav#nav button{min-height:53px;gap:3px;padding:6px 2px 5px}nav#nav button .nav-icon{font-size:20px;min-height:20px}nav#nav button .nav-label{font-size:9px}}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -516,7 +509,7 @@ function initLiquidMenuBar(){
 function drawNav(){
   destroyLiquidMenuBar();
   const small=window.matchMedia('(max-width:700px)').matches;
-  $('#nav').innerHTML=(small?MOBILE_TABS.slice(0,4).map(([id,icon,label])=>`<button data-tab="${id}" aria-label="${label}"><span class="nav-icon" aria-hidden="true">${icon}</span><span class="nav-label">${label}</span></button>`).join('')+`<button data-tab="more" aria-label="Więcej"><span class="nav-icon" aria-hidden="true">•••</span><span class="nav-label">Więcej</span></button>`:TABS.map(([id,l])=>{const parts=l.match(/^(\\S+)\\s+(.+)$/);return `<button data-tab="${id}"><span class="nav-icon" aria-hidden="true">${parts?parts[1]:''}</span><span class="nav-label">${parts?parts[2]:l}</span></button>`}).join(''));
+  $('#nav').innerHTML=(small?MOBILE_TABS.slice(0,4).map(([id,icon,label])=>`<button data-tab="${id}" aria-label="${label}"><span>${icon}</span><span>${label}</span></button>`).join('')+`<button data-tab="more" aria-label="Więcej"><span>•••</span><span>Więcej</span></button>`:TABS.map(([id,l])=>{const parts=l.match(/^(\\S+)\\s+(.+)$/);return `<button data-tab="${id}"><span>${parts?parts[1]:''}</span><span>${parts?parts[2]:l}</span></button>`}).join(''));
   $('#nav').insertAdjacentHTML('beforeend','<div class="liquid-lens" id="navLens" aria-hidden="true"></div>');
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab||(b.dataset.tab==='more'&&isMoreTabActive())));
   updateLiquidLens();
