@@ -227,10 +227,48 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
 .maintenance-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(23,24,39,.94);color:#fff;text-align:center}
 .maintenance-box{width:min(560px,100%);padding:30px 24px;border:1px solid #ffffff44;border-radius:22px;background:#ffffff14;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .maintenance-box .icon{font-size:54px}.maintenance-box h2{color:#fff;font-size:34px}.maintenance-box p{font-size:20px;line-height:1.45}
-/* AI Nauczyciel */
-#aiMessages{display:grid;gap:8px;margin:12px 0}
-#aiChatForm textarea{min-height:84px;resize:vertical}
-#aiSend:disabled{opacity:.65;cursor:wait}
+/* AI Nauczyciel — wygląd komunikatora */
+#main:has(.ai-messenger){padding:0;background-image:none;min-height:calc(100vh - 190px)}
+#main:has(.ai-messenger)::before{display:none}
+.ai-messenger{display:flex;flex-direction:column;min-height:calc(100vh - 190px);max-width:900px;margin:0 auto;background:var(--paper)}
+.ai-chat-head{display:flex;align-items:center;gap:12px;padding:13px 18px;background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:2}
+.ai-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#e8f2ff;font-size:24px;flex:0 0 42px}
+.ai-chat-head h2{font: bold 19px Arial,sans-serif;color:#202c3b;margin:0}
+.ai-chat-head small{font:13px Arial,sans-serif;color:#16a36a}
+.ai-chat-head .spacer{flex:1}
+.ai-chat-head button{border:0;background:transparent;color:#607080;font-size:19px;padding:8px;cursor:pointer}
+#aiMessages{display:flex;flex-direction:column;gap:12px;padding:18px;flex:1;overflow-y:auto;min-height:300px;background:#f0f2f5}
+.ai-line{display:flex;align-items:flex-end;gap:7px;max-width:88%}
+.ai-line.user{align-self:flex-end;flex-direction:row-reverse}
+.ai-line.assistant{align-self:flex-start}
+.ai-mini-avatar{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#dce9fa;font-size:15px;flex:0 0 27px}
+.ai-bubble{padding:10px 14px;border-radius:18px;background:#fff;color:#202124;box-shadow:0 1px 1px #0000000d;font:16px/1.45 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-line.user .ai-bubble{background:#0084ff;color:#fff;border-bottom-right-radius:5px}
+.ai-line.assistant .ai-bubble{border-bottom-left-radius:5px}
+.ai-welcome{align-self:center;max-width:90%;margin:auto;text-align:center;color:#667085;font:14px/1.5 Arial,sans-serif}
+.ai-welcome strong{display:block;color:#344054;font-size:18px;margin-bottom:5px}
+#aiChatForm{position:sticky;bottom:0;display:flex;align-items:flex-end;gap:9px;padding:12px;background:#fff;border-top:1px solid #e5e7eb}
+#aiChatForm textarea{flex:1;min-height:44px;max-height:130px;resize:vertical;border:1px solid #d5dbe3;border-radius:22px;padding:11px 15px;background:#f0f2f5;color:#202124;font:15px Arial,sans-serif;outline:none}
+#aiChatForm textarea:focus{border-color:#8bbcff;background:#fff}
+#aiSend{width:44px;height:44px;border:0;border-radius:50%;background:#0084ff;color:#fff;font-size:20px;cursor:pointer;padding:0}
+#aiSend:disabled{opacity:.55;cursor:wait}
+#aiStatus{position:absolute;left:18px;bottom:2px;font:11px Arial,sans-serif;color:#667085}
+:root.dark .ai-chat-head,:root.dark #aiChatForm{background:#202a3d;border-color:#3a465e}
+:root.dark .ai-chat-head h2{color:#edf0fa}
+:root.dark .ai-chat-head small{color:#79c58b}
+:root.dark #aiMessages{background:#151d2b}
+:root.dark .ai-bubble{background:#29364b;color:#edf0fa}
+:root.dark .ai-line.user .ai-bubble{background:#2469bd;color:#fff}
+:root.dark #aiChatForm textarea{background:#29364b;color:#edf0fa;border-color:#465675}
+:root.dark .ai-welcome,:root.dark .ai-chat-head button{color:#aab5ca}
+@media(max-width:700px){
+ #main:has(.ai-messenger){padding:0;min-height:calc(100vh - 150px)}
+ .ai-messenger{min-height:calc(100vh - 150px)}
+ .ai-chat-head{padding:10px 12px}
+ #aiMessages{padding:14px 10px}
+ .ai-line{max-width:94%}
+ #aiChatForm{padding:9px}
+}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -465,28 +503,34 @@ const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br
 /* ============ AI Nauczyciel ============ */
 let aiMessages=[];
 function vAI(){
-  const messages=aiMessages.map(m=>`<div class="entry" style="white-space:pre-wrap"><b>${m.role==='user'?'🧑 Ty':'🐱 EduKot AI'}</b><div style="margin-top:6px">${esc(m.content)}</div></div>`).join('');
-  return `<h2>🤖 AI Nauczyciel</h2>
-  <p class="note">Zapytaj o lekcję, poproś o wyjaśnienie albo ćwiczenia. AI może się mylić — ważne informacje sprawdzaj w podręczniku.</p>
-  <section id="aiMessages">${messages||'<div class="empty">Cześć! 🐱 Jestem EduKot AI. O jaki temat chcesz zapytać?</div>'}</section>
-  <form id="aiChatForm" class="entry" style="margin-top:12px">
-    <label for="aiQuestion">Twoje pytanie</label>
-    <textarea id="aiQuestion" name="question" rows="3" maxlength="4000" placeholder="Np. Wytłumacz mi ułamki zwykłe..." required></textarea>
-    <div class="toolbar" style="margin:10px 0 0"><button class="btn primary" type="submit" id="aiSend">Wyślij pytanie ➤</button><button class="btn" type="button" id="aiClear">Wyczyść rozmowę</button><span class="note" id="aiStatus" aria-live="polite"></span></div>
-  </form>`;
+  const messages=aiMessages.map(m=>`<div class="ai-line ${m.role==='user'?'user':'assistant'}">${m.role==='assistant'?'<span class="ai-mini-avatar">🐱</span>':''}<div class="ai-bubble">${esc(m.content)}</div></div>`).join('');
+  return `<section class="ai-messenger">
+    <div class="ai-chat-head">
+      <div class="ai-avatar">🐱</div>
+      <div><h2>EduKot AI</h2><small>● Asystent edukacyjny</small></div>
+      <div class="spacer"></div>
+      <button type="button" id="aiClear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">🗑️</button>
+    </div>
+    <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Napisz, czego chcesz się nauczyć!</div>'}</section>
+    <form id="aiChatForm">
+      <textarea id="aiQuestion" name="question" rows="1" maxlength="4000" placeholder="Napisz wiadomość..." required></textarea>
+      <button type="submit" id="aiSend" aria-label="Wyślij wiadomość">➤</button>
+      <span class="hidden" id="aiStatus" aria-live="polite"></span>
+    </form>
+  </section>`;
 }
 document.addEventListener('click',e=>{
-  if(e.target.id==='aiClear'){aiMessages=[];render()}
+  if(e.target.closest('#aiClear')){aiMessages=[];render()}
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='aiChatForm')return;
   e.preventDefault();
-  const input=$('#aiQuestion'),button=$('#aiSend'),status=$('#aiStatus');
+  const input=$('#aiQuestion');
   const question=(input.value||'').trim();if(!question)return;
   aiMessages.push({role:'user',content:question});
   render();
   const send=$('#aiSend'),state=$('#aiStatus');
-  send.disabled=true;send.textContent='Myślę…';state.textContent='🐾 Chwilka…';
+  send.disabled=true;send.textContent='…';state.textContent='EduKot pisze…';
   try{
     const response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiMessages.slice(-20)})});
     const data=await response.json().catch(()=>({error:'Serwer zwrócił nieprawidłową odpowiedź.'}));
@@ -496,6 +540,7 @@ document.addEventListener('submit',async e=>{
     aiMessages.push({role:'assistant',content:'Nie udało się połączyć z AI: '+error.message});
   }
   render();
+  const chat=$('#aiMessages');if(chat)chat.scrollTop=chat.scrollHeight;
 });
 /* ============ Widoki ============ */
 function vOceny(){
