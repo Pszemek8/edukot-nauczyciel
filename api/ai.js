@@ -29,7 +29,7 @@ export default async function handler(req, res) {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://edukot-nauczyciel.vercel.app',
-        'X-Title': 'EduKot — AI Nauczyciel'
+        'X-Title': 'EduKot AI Nauczyciel'
       },
       body: JSON.stringify({
         model: process.env.OPENROUTER_MODEL || 'openrouter/auto',
