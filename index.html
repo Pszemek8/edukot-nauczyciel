@@ -268,6 +268,21 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
  .ai-line{max-width:95%}
  #aiChatForm{padding:9px}
 }
+
+/* AI chat: pasek pisania zawsze widoczny, przewija się tylko historia */
+#app .book{height:calc(100dvh - 100px);min-height:0;overflow:hidden}
+#app main{flex:1;min-height:0;overflow:hidden}
+#main:has(.ai-messenger){height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ai-messenger{height:100%;min-height:0;flex:1;overflow:hidden}
+#aiMessages{flex:1;min-height:0;overscroll-behavior:contain}
+#aiChatForm{position:relative;flex:0 0 auto;bottom:auto;z-index:3}
+@media(max-width:700px){
+ #app .book{height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
+ #app main{min-height:0;overflow:hidden}
+ #main:has(.ai-messenger){height:100%;min-height:0}
+ .ai-messenger{height:100%;min-height:0}
+ #aiChatForm{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
