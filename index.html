@@ -283,6 +283,26 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
  .ai-messenger{height:100%;min-height:0}
  #aiChatForm{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
 }
+
+/* FIX: poprawne dopasowanie czatu do wysokości ekranu */
+#app{height:100vh;height:100dvh;min-height:0}
+#app.wrap{min-height:0;height:100vh;height:100dvh}
+#app .book{height:100%;min-height:0;max-height:100%;overflow:hidden}
+#app header.top,#app nav#nav{flex:0 0 auto}
+#app main#main{flex:1 1 0;min-height:0;height:auto;overflow:hidden;padding-top:10px;padding-bottom:10px}
+#main:has(.ai-messenger){display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.ai-messenger{display:flex;flex:1 1 0;height:100%;min-height:0;max-height:100%;overflow:hidden}
+#aiMessages{flex:1 1 0;min-height:0;height:auto;overflow-y:auto}
+#aiChatForm{position:relative;flex:0 0 auto;bottom:auto;margin:0}
+@media(max-width:700px){
+ #app.wrap{height:100vh;height:100dvh}
+ #app .book{height:100%;min-height:0}
+ #app main#main{padding:8px 8px 8px 24px}
+ #main:has(.ai-messenger){height:100%;min-height:0}
+ .ai-messenger{height:100%;min-height:0}
+ #aiMessages{min-height:0}
+ #aiChatForm{padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
