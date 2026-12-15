@@ -227,6 +227,10 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
 .maintenance-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(23,24,39,.94);color:#fff;text-align:center}
 .maintenance-box{width:min(560px,100%);padding:30px 24px;border:1px solid #ffffff44;border-radius:22px;background:#ffffff14;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .maintenance-box .icon{font-size:54px}.maintenance-box h2{color:#fff;font-size:34px}.maintenance-box p{font-size:20px;line-height:1.45}
+/* AI Nauczyciel */
+#aiMessages{display:grid;gap:8px;margin:12px 0}
+#aiChatForm textarea{min-height:84px;resize:vertical}
+#aiSend:disabled{opacity:.65;cursor:wait}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -404,9 +408,9 @@ pinMode();
 };
 
 /* ============ Nawigacja ============ */
-const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia']];
+const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['ai','🤖 AI Nauczyciel']];
 let tab='oceny',attDate=today(),remarkKid='';
-const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia']];
+const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['ai','🤖','AI']];
 function isMoreTabActive(){return window.matchMedia('(max-width:700px)').matches&&!MOBILE_TABS.slice(0,4).some(([id])=>id===tab)}
 function drawNav(){
   const small=window.matchMedia('(max-width:700px)').matches;
@@ -444,7 +448,7 @@ function render(){
   document.title='EduKot – Panel nauczyciela';
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
-  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia}[tab]();
+  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,ai:vAI}[tab]();
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
@@ -458,6 +462,41 @@ function render(){
 }
 const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br><button class="btn primary" data-act="goklasa">Dodaj pierwszego kotka</button></div>`;
 
+/* ============ AI Nauczyciel ============ */
+let aiMessages=[];
+function vAI(){
+  const messages=aiMessages.map(m=>`<div class="entry" style="white-space:pre-wrap"><b>${m.role==='user'?'🧑 Ty':'🐱 EduKot AI'}</b><div style="margin-top:6px">${esc(m.content)}</div></div>`).join('');
+  return `<h2>🤖 AI Nauczyciel</h2>
+  <p class="note">Zapytaj o lekcję, poproś o wyjaśnienie albo ćwiczenia. AI może się mylić — ważne informacje sprawdzaj w podręczniku.</p>
+  <section id="aiMessages">${messages||'<div class="empty">Cześć! 🐱 Jestem EduKot AI. O jaki temat chcesz zapytać?</div>'}</section>
+  <form id="aiChatForm" class="entry" style="margin-top:12px">
+    <label for="aiQuestion">Twoje pytanie</label>
+    <textarea id="aiQuestion" name="question" rows="3" maxlength="4000" placeholder="Np. Wytłumacz mi ułamki zwykłe..." required></textarea>
+    <div class="toolbar" style="margin:10px 0 0"><button class="btn primary" type="submit" id="aiSend">Wyślij pytanie ➤</button><button class="btn" type="button" id="aiClear">Wyczyść rozmowę</button><span class="note" id="aiStatus" aria-live="polite"></span></div>
+  </form>`;
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='aiClear'){aiMessages=[];render()}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='aiChatForm')return;
+  e.preventDefault();
+  const input=$('#aiQuestion'),button=$('#aiSend'),status=$('#aiStatus');
+  const question=(input.value||'').trim();if(!question)return;
+  aiMessages.push({role:'user',content:question});
+  render();
+  const send=$('#aiSend'),state=$('#aiStatus');
+  send.disabled=true;send.textContent='Myślę…';state.textContent='🐾 Chwilka…';
+  try{
+    const response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiMessages.slice(-20)})});
+    const data=await response.json().catch(()=>({error:'Serwer zwrócił nieprawidłową odpowiedź.'}));
+    if(!response.ok)throw new Error(data.error||'Nie udało się uzyskać odpowiedzi.');
+    aiMessages.push({role:'assistant',content:data.reply});
+  }catch(error){
+    aiMessages.push({role:'assistant',content:'Nie udało się połączyć z AI: '+error.message});
+  }
+  render();
+});
 /* ============ Widoki ============ */
 function vOceny(){
   if(!db.kids.length)return'<h2>Oceny</h2>'+noKids();
