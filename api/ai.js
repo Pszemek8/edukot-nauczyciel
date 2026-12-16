@@ -1,5 +1,14 @@
 // EduKot AI — Vercel Serverless Function
 export default async function handler(req, res) {
+  const origin = req.headers.origin;
+  const allowedOrigins = ['https://edukot.vercel.app', 'https://edukot-nauczyciel.vercel.app'];
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Dozwolona jest tylko metoda POST.' });
@@ -11,6 +20,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const parentMode = req.body?.mode === 'parent';
     const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const messages = incoming.slice(-20).map((message) => ({
       role: message?.role,
@@ -38,7 +48,9 @@ export default async function handler(req, res) {
         messages: [
           {
             role: 'system',
-            content: 'Jesteś EduKot AI, przyjaznym pomocnikiem edukacyjnym dla uczniów. Odpowiadaj po polsku, jasno i cierpliwie. Tłumacz krok po kroku, dostosowuj poziom do pytania, zachęcaj do samodzielnego myślenia. Gdy uczeń prosi o rozwiązanie zadania, pokaż tok rozumowania w zrozumiałych etapach. Nie wymyślaj faktów; jeśli nie wiesz, powiedz to. Nie proś o dane osobowe.'
+            content: parentMode
+              ? 'Jesteś EduKot AI, przyjaznym pomocnikiem dla rodziców i opiekunów. Odpowiadaj po polsku, jasno, spokojnie i bez oceniania. Pomagaj wspierać dziecko w nauce, organizować naukę, rozumieć ogólne szkolne pojęcia i przygotować kulturalną rozmowę z nauczycielem. Nie masz dostępu do dziennika ani danych dziecka, chyba że użytkownik sam opisze sytuację w rozmowie. Nie proś o dane osobowe, nazwę szkoły ani dane identyfikujące dziecko. Nie stawiaj diagnoz i nie przedstawiaj przypuszczeń jako faktów. W trudnych sprawach zachęć do bezpośredniego kontaktu z nauczycielem lub odpowiednim specjalistą. Odpowiadaj życzliwie i praktycznie.'
+              : 'Jesteś EduKot AI, przyjaznym pomocnikiem edukacyjnym dla uczniów. Odpowiadaj po polsku, jasno i cierpliwie. Tłumacz krok po kroku, dostosowuj poziom do pytania, zachęcaj do samodzielnego myślenia. Gdy uczeń prosi o rozwiązanie zadania, pokaż tok rozumowania w zrozumiałych etapach. Nie wymyślaj faktów; jeśli nie wiesz, powiedz to. Nie proś o dane osobowe.'
           },
           ...messages
         ]
