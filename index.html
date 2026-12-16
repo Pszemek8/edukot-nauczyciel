@@ -325,6 +325,13 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
  #aiChatForm textarea{min-height:44px}
  #aiMessages{padding-bottom:105px!important}
 }
+
+/* Szybkie generowanie materiałów w stylu EduKota */
+.ai-tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.ai-tool{border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:8px 11px;font:16px 'Patrick Hand',cursive;cursor:pointer;box-shadow:2px 2px 0 #0000000b}
+.ai-tool:active{transform:translateY(1px);box-shadow:none}
+.ai-tool:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:700px){.ai-tools{gap:6px;padding:8px;}.ai-tool{font-size:14px;padding:7px 9px}}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -567,7 +574,14 @@ function vAI(){
       <div class="spacer"></div>
       <button type="button" id="aiClear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">🗑️</button>
     </div>
-    <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Napisz, czego chcesz się nauczyć!</div>'}</section>
+    <div class="ai-tools" aria-label="Generuj materiały">
+      <button type="button" class="ai-tool" data-prompt="Przygotuj kartę pracy. Najpierw zapytaj mnie o temat i poziom klasy, jeśli ich nie podałem. Dodaj różnorodne zadania i miejsce na odpowiedzi.">📄 Karta pracy</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj sprawdzian. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Dodaj pytania, punktację i klucz odpowiedzi na końcu.">📝 Sprawdzian</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj quiz z pytaniami ABCD. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Na końcu dodaj klucz odpowiedzi.">🎮 Quiz</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj scenariusz lekcji. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Uwzględnij cele, materiały, przebieg i podsumowanie.">📚 Scenariusz</button>
+      <button type="button" class="ai-tool" data-prompt="Wymyśl kreatywne pomysły na zajęcia. Najpierw zapytaj o temat i poziom klasy, jeśli ich nie podałem.">💡 Pomysły na zajęcia</button>
+    </div>
+    <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Wybierz materiał do przygotowania albo napisz wiadomość!</div>'}</section>
     <form id="aiChatForm">
       <textarea id="aiQuestion" name="question" rows="1" maxlength="4000" placeholder="Napisz wiadomość..." required></textarea>
       <button type="submit" id="aiSend" aria-label="Wyślij wiadomość">➤</button>
@@ -576,7 +590,12 @@ function vAI(){
   </section>`;
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('#aiClear')){aiMessages=[];render()}
+  if(e.target.closest('#aiClear')){aiMessages=[];render();return}
+  const tool=e.target.closest('.ai-tool');
+  if(tool){
+    const input=$('#aiQuestion');
+    if(input){input.value=tool.dataset.prompt||'';input.focus();$('#aiChatForm')?.requestSubmit()}
+  }
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='aiChatForm')return;
