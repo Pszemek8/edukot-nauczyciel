@@ -303,6 +303,28 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
  #aiMessages{min-height:0}
  #aiChatForm{padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 }
+
+/* FIX 2: pole wiadomości przyklejone nad dolnym menu EduKota */
+#main:has(.ai-messenger){transform:none!important;animation:none!important}
+#aiChatForm{
+ position:fixed!important;
+ left:0;right:0;
+ bottom:calc(76px + env(safe-area-inset-bottom))!important;
+ z-index:29!important;
+ width:100%;
+ margin:0!important;
+ box-shadow:0 -3px 10px rgba(0,0,0,.08);
+}
+#aiMessages{padding-bottom:100px!important}
+@media(max-width:700px){
+ #aiChatForm{
+  left:0;right:0;
+  bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  padding:8px 10px!important;
+ }
+ #aiChatForm textarea{min-height:44px}
+ #aiMessages{padding-bottom:105px!important}
+}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
