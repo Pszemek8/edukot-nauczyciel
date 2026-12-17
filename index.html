@@ -332,6 +332,49 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
 .ai-tool:active{transform:translateY(1px);box-shadow:none}
 .ai-tool:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:700px){.ai-tools{gap:6px;padding:8px;}.ai-tool{font-size:14px;padding:7px 9px}}
+
+/* MOBILE SCROLL FIX — zwykłe zakładki przewijają całą stronę.
+   Widok AI zachowuje osobne przewijanie historii czatu. */
+@media (max-width: 700px) {
+  html, body {
+    min-height: 100%;
+    height: auto;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) .book {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) main#main {
+    flex: 1 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    touch-action: pan-y;
+  }
+
+  /* AI: nie ruszamy układu czatu — przewija się lista wiadomości. */
+  #app.wrap:has(.ai-messenger) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
