@@ -1,4 +1,4 @@
-const CACHE = "edukot-teacher-pwa-v5";
+const CACHE = "edukot-teacher-pwa-v6";
 const CORE = [
   "/", "/manifest.webmanifest",
   "/icons/icon.svg"
@@ -10,14 +10,13 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith("dziennik-kotow-") && key !== CACHE).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith("edukot-teacher-pwa-") && key !== CACHE).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-  // Network-first: pobiera najnowszy plik, a offline korzysta z pamięci podręcznej.
   event.respondWith(fetch(event.request).then(response => {
     if (response.ok) {
       const copy = response.clone();
