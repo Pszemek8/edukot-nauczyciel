@@ -231,7 +231,21 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
 /* AI Nauczyciel — papierowy, koci styl EduKota */
 #main:has(.ai-messenger){padding:0 0 12px;background-image:none;min-height:calc(100vh - 190px)}
 #main:has(.ai-messenger)::before{display:none}
-.ai-messenger{display:flex;flex-direction:column;min-height:calc(100vh - 190px);max-width:920px;margin:0 auto;background:var(--paper);border:2px solid var(--line);border-top:0;border-radius:0 0 18px 18px;overflow:hidden}
+.ai-messenger{display:flex;flex-direction:column;min-height:calc(100vh - 150px);max-width:1440px;margin:0 auto;background:var(--paper);border:2px solid var(--line);border-top:0;border-radius:0 0 18px 18px;overflow:hidden}
+.ai-workspace{display:grid;grid-template-columns:250px minmax(0,1fr);flex:1;min-height:0}
+.ai-tools{display:flex;flex-direction:column;gap:9px;padding:18px 14px;background:var(--soft);border-right:2px solid var(--line);border-bottom:0}
+.ai-tools h3{margin:0;color:var(--blue);font: bold 24px 'Caveat',cursive}
+.ai-tools p{margin:0 0 5px;color:var(--ink);opacity:.75}
+.ai-tool{text-align:left;width:100%;padding:11px 12px;font-size:17px}
+.ai-chat-column{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ai-chat-column #aiMessages{min-height:420px;max-height:calc(100vh - 285px)}
+.ai-bubble p{margin:0 0 8px}.ai-bubble p:last-child{margin-bottom:0}
+.ai-bubble h1,.ai-bubble h2,.ai-bubble h3{font-family:'Caveat',cursive;color:var(--blue);line-height:1.15;margin:8px 0 5px}
+.ai-bubble h1{font-size:30px}.ai-bubble h2{font-size:26px}.ai-bubble h3{font-size:23px}
+.ai-bubble strong{font-weight:800;color:#203f82;background:#edf2ff;padding:0 3px;border-radius:4px}
+.ai-bubble ul,.ai-bubble ol{margin:4px 0 8px;padding-left:24px}
+.ai-bubble li{margin:2px 0}
+.ai-bubble code{font: .9em Consolas,monospace;background:#edf0f5;padding:2px 5px;border-radius:5px}
 .ai-chat-head{display:flex;align-items:center;gap:12px;padding:13px 18px;background:var(--soft);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:2}
 .ai-avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line);font-size:27px;flex:0 0 46px;box-shadow:2px 2px 0 #0000000c}
 .ai-chat-head h2{font-family:'Caveat',cursive;font-size:29px;color:var(--blue);margin:0;line-height:1}
@@ -638,28 +652,54 @@ const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br
 
 /* ============ AI Nauczyciel ============ */
 let aiMessages=[];
+function formatAIContent(value){
+  const lines=String(value||'').replace(/\r/g,'').split('\n');
+  let html='',list='';
+  const closeList=()=>{if(list){html+=list==='ol'?'</ol>':'</ul>';list='';}};
+  for(const raw of lines){
+    const line=raw.trim();
+    const heading=line.match(/^(#{1,3})\s+(.+)$/);
+    const numbered=line.match(/^\d+[.)]\s+(.+)$/);
+    const bullet=line.match(/^[-*•]\s+(.+)$/);
+    if(!line){closeList();continue;}
+    if(heading){closeList();const level=heading[1].length;html+='<h'+level+'>'+inline(line.replace(/^#{1,3}\s+/,''))+'</h'+level+'>';continue;}
+    if(numbered||bullet){const type=numbered?'ol':'ul';if(list!==type){closeList();list=type;html+=type==='ol'?'<ol>':'<ul>';}html+='<li>'+inline((numbered||bullet)[1])+'</li>';continue;}
+    closeList();html+='<p>'+inline(line)+'</p>';
+  }
+  closeList();return html;
+  function inline(text){
+    return esc(text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/__(.+?)__/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/\`([^\`]+)\`/g,'<code>$1</code>');
+  }
+}
 function vAI(){
-  const messages=aiMessages.map(m=>`<div class="ai-line ${m.role==='user'?'user':'assistant'}">${m.role==='assistant'?'<span class="ai-mini-avatar">🐱</span>':''}<div class="ai-bubble">${esc(m.content)}</div></div>`).join('');
+  const messages=aiMessages.map(m=>`<div class="ai-line ${m.role==='user'?'user':'assistant'}">${m.role==='assistant'?'<span class="ai-mini-avatar">🐱</span>':''}<div class="ai-bubble">${m.role==='assistant'?formatAIContent(m.content):esc(m.content)}</div></div>`).join('');
   return `<section class="ai-messenger">
     <div class="ai-chat-head">
       <div class="ai-avatar">🐱</div>
       <div><h2>EduKot AI</h2><small>● Asystent nauczyciela</small></div>
       <div class="spacer"></div>
-      <button type="button" id="aiClear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">🗑️</button>
+      <button type="button" id="aiClear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">🗑️ Wyczyść</button>
     </div>
-    <div class="ai-tools" aria-label="Generuj materiały">
-      <button type="button" class="ai-tool" data-prompt="Przygotuj kartę pracy. Najpierw zapytaj mnie o temat i poziom klasy, jeśli ich nie podałem. Dodaj różnorodne zadania i miejsce na odpowiedzi.">📄 Karta pracy</button>
-      <button type="button" class="ai-tool" data-prompt="Przygotuj sprawdzian. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Dodaj pytania, punktację i klucz odpowiedzi na końcu.">📝 Sprawdzian</button>
-      <button type="button" class="ai-tool" data-prompt="Przygotuj quiz z pytaniami ABCD. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Na końcu dodaj klucz odpowiedzi.">🎮 Quiz</button>
-      <button type="button" class="ai-tool" data-prompt="Przygotuj scenariusz lekcji. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Uwzględnij cele, materiały, przebieg i podsumowanie.">📚 Scenariusz</button>
-      <button type="button" class="ai-tool" data-prompt="Wymyśl kreatywne pomysły na zajęcia. Najpierw zapytaj o temat i poziom klasy, jeśli ich nie podałem.">💡 Pomysły na zajęcia</button>
+    <div class="ai-workspace">
+      <aside class="ai-tools" aria-label="Menu narzędzi AI">
+        <h3>✨ Narzędzia nauczyciela</h3>
+        <p>Co przygotujemy?</p>
+        <button type="button" class="ai-tool" data-prompt="Przygotuj kartę pracy. Najpierw zapytaj mnie o temat i poziom klasy, jeśli ich nie podałem. Dodaj różnorodne zadania i miejsce na odpowiedzi.">📄 Karta pracy</button>
+        <button type="button" class="ai-tool" data-prompt="Przygotuj sprawdzian. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Dodaj pytania, punktację i klucz odpowiedzi na końcu.">📝 Sprawdzian</button>
+        <button type="button" class="ai-tool" data-prompt="Przygotuj quiz z pytaniami ABCD. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Na końcu dodaj klucz odpowiedzi.">🎮 Quiz</button>
+        <button type="button" class="ai-tool" data-prompt="Przygotuj scenariusz lekcji. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Uwzględnij cele, materiały, przebieg i podsumowanie.">📚 Scenariusz lekcji</button>
+        <button type="button" class="ai-tool" data-prompt="Wymyśl kreatywne pomysły na zajęcia. Najpierw zapytaj o temat i poziom klasy, jeśli ich nie podałem.">💡 Pomysły na zajęcia</button>
+        <button type="button" class="ai-tool" data-prompt="Przygotuj krótką notatkę dla rodziców o postępach i wydarzeniach w grupie. Zapytaj o szczegóły, jeśli ich brakuje.">✉️ Wiadomość do rodziców</button>
+      </aside>
+      <div class="ai-chat-column">
+        <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Wybierz narzędzie z menu albo napisz wiadomość!</div>'}</section>
+        <form id="aiChatForm">
+          <textarea id="aiQuestion" name="question" rows="1" maxlength="4000" placeholder="Napisz wiadomość..." required></textarea>
+          <button type="submit" id="aiSend" aria-label="Wyślij wiadomość">➤</button>
+          <span class="hidden" id="aiStatus" aria-live="polite"></span>
+        </form>
+      </div>
     </div>
-    <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Wybierz materiał do przygotowania albo napisz wiadomość!</div>'}</section>
-    <form id="aiChatForm">
-      <textarea id="aiQuestion" name="question" rows="1" maxlength="4000" placeholder="Napisz wiadomość..." required></textarea>
-      <button type="submit" id="aiSend" aria-label="Wyślij wiadomość">➤</button>
-      <span class="hidden" id="aiStatus" aria-live="polite"></span>
-    </form>
   </section>`;
 }
 document.addEventListener('click',e=>{
