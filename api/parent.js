@@ -1,4 +1,4 @@
-import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 
 const hash=s=>createHash('sha256').update(String(s)).digest('hex');
 const send=(res,n,d)=>res.status(n).json(d);
@@ -28,21 +28,10 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAdd
 async function hits(name,ip){return Number(await redis(['GET','edukot:rl:'+name+':'+hash(ip)]))||0}
 async function addHit(name,ip,ttl){const k='edukot:rl:'+name+':'+hash(ip);const n=await redis(['INCR',k]);if(n===1)await redis(['EXPIRE',k,ttl])}
 
-// PIN nauczyciela dla API (zmienna EDUKOT_TEACHER_PIN) – niezależny od PIN-u blokady i kodu synchronizacji.
-async function teacherAuth(req,res){
-  const want=process.env.EDUKOT_TEACHER_PIN;
-  if(!want){send(res,503,{error:'Serwer nie ma ustawionej zmiennej EDUKOT_TEACHER_PIN (Vercel → Settings → Environment Variables).'});return false}
-  const ip=clientIp(req);
-  if(await hits('pin',ip)>=10){send(res,429,{error:'Zbyt wiele błędnych prób. Spróbuj za 15 minut.'});return false}
-  const a=Buffer.from(hash(req.headers['x-teacher-pin']||'')),b=Buffer.from(hash(want));
-  if(a.length!==b.length||!timingSafeEqual(a,b)){await addHit('pin',ip,900);send(res,401,{error:'Nieprawidłowy PIN nauczyciela'});return false}
-  return true;
-}
-
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Access-Control-Allow-Origin','*');
-  res.setHeader('Access-Control-Allow-Headers','Content-Type,x-teacher-pin,x-parent-session,x-sync-code');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type,x-parent-session,x-sync-code');
   res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
   if(req.method==='OPTIONS')return res.status(204).end();
   try{
@@ -181,7 +170,6 @@ export default async function handler(req,res){
 
     // 4) Nauczyciel: tworzy kod dla ucznia
     if(req.method==='POST'&&action==='teacher-create-code'){
-      if(!await teacherAuth(req,res))return;
       const code=String(body.code||'').trim().toUpperCase(),childId=String(body.childId||''),syncCode=String(body.syncCode||'');
       if(code.length<4||!childId||syncCode.length<4)return send(res,400,{error:'Wybierz ucznia, kod i połącz dziennik kodem synchronizacji'});
       if(!/^[A-Z0-9\-_]{4,40}$/.test(code))return send(res,400,{error:'Kod może zawierać tylko litery, cyfry, myślnik i podkreślenie (4–40 znaków)'});
@@ -205,7 +193,6 @@ export default async function handler(req,res){
 
     // 5) Nauczyciel: lista oczekujących próśb
     if(req.method==='GET'&&action==='teacher-requests'){
-      if(!await teacherAuth(req,res))return;
       const members=await redis(['SMEMBERS','edukot:requests'])||[];
       const list=[],names={};
       for(const m of members){
@@ -225,7 +212,6 @@ export default async function handler(req,res){
 
     // 6) Nauczyciel: akceptuje lub odrzuca
     if(req.method==='POST'&&(action==='teacher-approve'||action==='teacher-reject')){
-      if(!await teacherAuth(req,res))return;
       const id=String(body.requestId||'');
       const raw=await redis(['GET',reqKey(id)]);
       if(!raw)return send(res,404,{error:'Nie znaleziono prośby'});
@@ -257,7 +243,6 @@ export default async function handler(req,res){
 
     // 7) Nauczyciel: lista aktywnych kodów zaproszeń
     if(req.method==='GET'&&action==='teacher-list-invites'){
-      if(!await teacherAuth(req,res))return;
       const members=await redis(['SMEMBERS',INVITES_SET])||[];
       const list=[];
       for(const m of members){
@@ -281,7 +266,6 @@ export default async function handler(req,res){
 
     // 8) Nauczyciel: wyłącza / włącza kod
     if(req.method==='POST'&&action==='teacher-toggle-invite'){
-      if(!await teacherAuth(req,res))return;
       const code=String(body.code||'').trim().toUpperCase();
       if(code.length<4)return send(res,400,{error:'Podaj kod'});
       const raw=await redis(['GET',inviteKey(code)]);
