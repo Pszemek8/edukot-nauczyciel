@@ -655,7 +655,7 @@ function render(){
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
   main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
-  if(tab==='ustawienia'){const n=$('#teacherDisplayName');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';}
+  if(tab==='ustawienia'){const n=$('#teacherDisplayName');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';loadTeacherDisplayName();}
   if(tab==='wiadomosci'){const saved=localStorage.getItem(TEACHER_NAME_KEY)||'';const n=$('#messageSendForm [name=from]');if(n)n.value=saved;const inbox=$('#messageInboxForm [name=name]');if(inbox)inbox.value=saved;}
   main.classList.remove('ios-enter');
   void main.offsetWidth;
@@ -677,6 +677,10 @@ async function saveTeacherDisplayName(){
  const input=$('#teacherDisplayName'),status=$('#teacherDisplayNameStatus'),code=localStorage.getItem(SYNC_KEY)||'';
  if(!code){status.textContent='Najpierw połącz dziennik kodem synchronizacji.';return}
  try{const r=await fetch('/api/parent',{method:'POST',headers:{'Content-Type':'application/json','x-sync-code':code},body:JSON.stringify({action:'teacher-update-name',teacherName:input.value.trim()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Nie udało się zapisać');localStorage.setItem(TEACHER_NAME_KEY,d.teacherName);status.textContent='✅ Imię nauczyciela zapisane i widoczne u rodziców.';const from=$('#messageSendForm [name=from]');if(from)from.value=d.teacherName;}catch(e){status.textContent='❌ '+e.message}
+}
+async function loadTeacherDisplayName(){
+ const code=localStorage.getItem(SYNC_KEY)||'';if(!code)return;
+ try{const r=await fetch('/api/parent',{method:'POST',headers:{'Content-Type':'application/json','x-sync-code':code},body:JSON.stringify({action:'teacher-get-name'})});const d=await r.json();if(!r.ok)return;const name=d.teacherName||'';if(name)localStorage.setItem(TEACHER_NAME_KEY,name);const input=$('#teacherDisplayName');if(input)input.value=name;}catch{}
 }
 async function messageRequest(action,data={}){
   const code=localStorage.getItem(SYNC_KEY)||'';
