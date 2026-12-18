@@ -8,8 +8,8 @@ function unbase32(s){let bits=0,value=0,out=[];for(const c of s){const n=b32.ind
 async function redis(command){const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;if(!url||!token)throw new Error("Brakuje ustawień Upstash Redis w Vercel.");const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(command)});const j=await r.json();if(!r.ok||j.error)throw new Error("Błąd połączenia z bazą Upstash.");return j.result;}
 function encrypt(secret){const key=createHash("sha256").update("edukot-totp:"+process.env.UPSTASH_REDIS_REST_TOKEN).digest(),iv=randomBytes(12),c=createCipheriv("aes-256-gcm",key,iv),data=Buffer.concat([c.update(secret,"utf8"),c.final()]);return [iv.toString("base64url"),c.getAuthTag().toString("base64url"),data.toString("base64url")].join(".");}
 function decrypt(value){const [iv,tag,data]=value.split("."),key=createHash("sha256").update("edukot-totp:"+process.env.UPSTASH_REDIS_REST_TOKEN).digest(),d=createDecipheriv("aes-256-gcm",key,Buffer.from(iv,"base64url"));d.setAuthTag(Buffer.from(tag,"base64url"));return Buffer.concat([d.update(Buffer.from(data,"base64url")),d.final()]).toString("utf8");}
-function totp(secret,step=Math.floor(Date.now()/30000)){const key=unbase32(secret),msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(step));const h=createHmac("sha1",key).update(msg).digest(),o=h[h.length-1]&15,n=(h.readUInt32BE(o)&0x7fffffff)%100000000;return String(n).padStart(8,"0");}
-function valid(secret,code){if(!/^\d{8}$/.test(String(code||"")))return false;for(let drift=-1;drift<=1;drift++){const a=Buffer.from(totp(secret,Math.floor(Date.now()/30000)+drift)),b=Buffer.from(String(code));if(timingSafeEqual(a,b))return true;}return false;}
+function totp(secret,step=Math.floor(Date.now()/30000)){const key=unbase32(secret),msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(step));const h=createHmac("sha1",key).update(msg).digest(),o=h[h.length-1]&15,n=(h.readUInt32BE(o)&0x7fffffff)%1000000;return String(n).padStart(6,"0");}
+function valid(secret,code){if(!/^\d{6}$/.test(String(code||"")))return false;for(let drift=-1;drift<=1;drift++){const a=Buffer.from(totp(secret,Math.floor(Date.now()/30000)+drift)),b=Buffer.from(String(code));if(timingSafeEqual(a,b))return true;}return false;}
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="POST")return send(res,405,{error:"Niedozwolona metoda."});
@@ -26,7 +26,7 @@ export default async function handler(req,res){
   if(action==="setup"){
    if(saved)return send(res,409,{error:"Authenticator jest już skonfigurowany. Usuń go najpierw."});
    const secret=base32(randomBytes(20)),label=encodeURIComponent("EduKot Nauczyciel"),issuer=encodeURIComponent("EduKot");
-   const uri="otpauth://totp/"+label+"?secret="+secret+"&issuer="+issuer+"&algorithm=SHA1&digits=8&period=30";
+   const uri="otpauth://totp/"+label+"?secret="+secret+"&issuer="+issuer+"&algorithm=SHA1&digits=6&period=30";
    return send(res,200,{secret,uri});
   }
   if(action==="confirm-setup"){
