@@ -1,4 +1,4 @@
-const CACHE = "edukot-teacher-pwa-v7";
+const CACHE = "edukot-teacher-pwa-v8";
 const CORE = [
   "/", "/manifest.webmanifest",
   "/icons/icon.svg", "/icons/icon.png"
