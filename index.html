@@ -695,12 +695,13 @@ function vWiadomosci(){
  <h2>✉️ Wiadomości</h2>
  <p class="note">Prosta poczta między rodzicem a nauczycielem. Wpisz imiona, temat i treść.</p>
  <form id="messageSendForm">
- <div class="grid2"><div><label>Twoje imię</label><input name="from" maxlength="60" required placeholder="Ustaw imię w Ustawieniach"></div>
- <div><label>Do (imię odbiorcy)</label><input name="to" maxlength="60" required placeholder="np. Pani Kasia"></div></div>
+ <div class="grid2"><div><label>Twoje imię</label><input name="from" maxlength="60" required placeholder="Ustaw imię w Ustawieniach" readonly></div>
+ <div><label>Do (rodzic ucznia)</label><input id="messageRecipient" maxlength="120" placeholder="Kliknij „Wybierz ucznia”" readonly required><input type="hidden" name="to" id="messageRecipientName"><button class="btn" type="button" id="openParentPicker" style="margin-top:8px;width:100%">🐱 Wybierz ucznia i rodzica</button></div></div>
  <label>Temat</label><input name="subject" maxlength="120" required placeholder="np. Pytanie o pracę domową">
  <label>Wiadomość</label><textarea name="message" rows="4" maxlength="5000" required placeholder="Napisz wiadomość..."></textarea>
  <div class="dlgbtns"><button class="btn primary" type="submit">📨 Wyślij</button></div>
  </form></section>
+ <div id="parentPicker" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:9999;align-items:center;justify-content:center;padding:18px" role="dialog" aria-modal="true" aria-label="Wybierz rodzica"><div class="entry" style="width:min(520px,100%);max-height:80vh;overflow:auto;background:var(--panel,var(--card,#fff))"><div class="toolbar" style="justify-content:space-between"><h2>🐱 Wybierz ucznia</h2><button class="btn" type="button" id="closeParentPicker">✕</button></div><p class="note">Wybierz ucznia — wiadomość trafi do rodzica przypisanego do jego kodu.</p><div id="parentPickerList">Wczytuję listę…</div></div></div>
  <section class="entry" style="max-width:850px;margin:16px auto">
  <h2>📥 Odebrane</h2><form id="messageInboxForm" class="toolbar"><input name="name" maxlength="60" required placeholder="Wpisz swoje imię"><button class="btn" type="submit">Pokaż wiadomości</button></form>
  <div id="messageInbox"><p class="note">Wpisz swoje imię, aby zobaczyć wiadomości.</p></div></section>`;
@@ -710,7 +711,22 @@ async function loadMessages(name){
  try{const data=await messageRequest('inbox',{name});box.innerHTML=data.messages.length?data.messages.map(m=>`<article class="entry"><div class="meta">${esc(m.from)} → ${esc(m.to)} · ${new Date(m.createdAt).toLocaleString('pl-PL')}</div><h3>${esc(m.subject)}</h3><p style="white-space:pre-wrap">${esc(m.message)}</p><button class="btn small danger" type="button" data-delete-message="${esc(m.id)}">Usuń wiadomość</button></article>`).join(''):'<p class="note">Brak wiadomości dla tego imienia.</p>'}
  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>'}
 }
+async function showParentPicker(){
+ const modal=$('#parentPicker'),list=$('#parentPickerList');if(!modal||!list)return;
+ modal.classList.remove('hidden');modal.style.display='flex';list.innerHTML='<p class="note">⏳ Wczytuję listę rodziców…</p>';
+ try{
+  const data=await teacherAccess('teacher-list-invites');
+  const byKid=new Map();
+  (data.invites||[]).forEach(inv=>{if(!inv.active||!inv.parentName||!inv.childId)return;byKid.set(String(inv.childId),inv)});
+  const choices=[...byKid.values()].sort((a,b)=>String(a.childName).localeCompare(String(b.childName),'pl'));
+  list.innerHTML=choices.length?choices.map(inv=>`<button class="btn" type="button" data-pick-parent="${esc(inv.parentName)}" data-pick-child="${esc(inv.childName||'Uczeń')}" style="display:block;width:100%;text-align:left;margin:8px 0;padding:14px">🐱 <b>${esc(inv.childName||'Uczeń')}</b><br><small>Rodzic: ${esc(inv.parentName)}</small></button>`).join(''):'<p class="note">Nie ma jeszcze połączonych rodziców z aktywnymi kodami.</p>';
+ }catch(err){list.innerHTML='<p class="note">'+esc(err.message)+'</p>'}
+}
 document.addEventListener('click',async e=>{
+ if(e.target.closest('#openParentPicker')){showParentPicker();return}
+ if(e.target.closest('#closeParentPicker')||e.target.id==='parentPicker'){$('#parentPicker').style.display='none';$('#parentPicker').classList.add('hidden');return}
+ const pick=e.target.closest('[data-pick-parent]');
+ if(pick){$('#messageRecipientName').value=pick.dataset.pickParent||'';$('#messageRecipient').value=(pick.dataset.pickChild||'Uczeń')+' — '+(pick.dataset.pickParent||'');$('#parentPicker').style.display='none';$('#parentPicker').classList.add('hidden');return}
  const btn=e.target.closest('[data-delete-message]');if(!btn)return;
  if(!confirm('Usunąć tę wiadomość również z drugiej skrzynki?'))return;
  try{await messageRequest('delete',{id:btn.dataset.deleteMessage});btn.closest('.entry')?.remove();}catch(err){alert(err.message)}
@@ -718,7 +734,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  if(e.target.id==='messageSendForm'){
   e.preventDefault();const fd=new FormData(e.target),button=e.target.querySelector('button[type="submit"]');button.disabled=true;
-  try{await messageRequest('send',{from:fd.get('from'),to:fd.get('to'),subject:fd.get('subject'),message:fd.get('message')});alert('Wiadomość wysłana! 📩');e.target.reset();}
+  try{await messageRequest('send',{from:fd.get('from'),to:fd.get('to'),subject:fd.get('subject'),message:fd.get('message')});alert('Wiadomość wysłana! 📩');e.target.reset();const recipient=$('#messageRecipient');if(recipient)recipient.value='';}
   catch(error){alert(error.message)}finally{button.disabled=false}
  }
  if(e.target.id==='messageInboxForm'){
