@@ -16,8 +16,11 @@ export default async function handler(req,res){
  let body=req.body||{};if(typeof body==="string"){try{body=JSON.parse(body)}catch{return send(res,400,{error:"Nieprawidłowe dane."})}}
  const code=String(req.headers["x-sync-code"]||"").trim(),action=String(body.action||"");
  if(code.length<4||code.length>100)return send(res,401,{error:"Brak prawidłowego kodu synchronizacji."});
- const key="edukot:totp:"+hash(code);
+ const key="edukot:totp:"+hash(code),attemptKey="edukot:totp-attempts:"+hash(code);
  try{
+  const attempts=Number(await redis(["GET",attemptKey]))||0;
+  if(attempts>=10)return send(res,429,{error:"Za dużo prób. Spróbuj ponownie za 15 minut."});
+  const badCode=async()=>{const n=await redis(["INCR",attemptKey]);if(Number(n)===1)await redis(["EXPIRE",attemptKey,900]);};
   const saved=await redis(["GET",key]);
   if(action==="status")return send(res,200,{enabled:!!saved});
   if(action==="setup"){
@@ -29,13 +32,13 @@ export default async function handler(req,res){
   if(action==="confirm-setup"){
    if(saved)return send(res,409,{error:"Authenticator jest już skonfigurowany."});
    const secret=String(body.secret||"").toUpperCase();
-   if(!/^[A-Z2-7]{32}$/.test(secret)||!valid(secret,body.token))return send(res,401,{error:"Kod nieprawidłowy. Sprawdź zegar telefonu i spróbuj ponownie."});
+   if(!/^[A-Z2-7]{32}$/.test(secret)||!valid(secret,body.token)){await badCode();return send(res,401,{error:"Kod nieprawidłowy. Sprawdź zegar telefonu i spróbuj ponownie."});}
    await redis(["SET",key,encrypt(secret)]);
    return send(res,200,{ok:true});
   }
   if(action==="verify"){
    if(!saved)return send(res,404,{error:"Authenticator nie jest skonfigurowany."});
-   if(!valid(decrypt(saved),body.token))return send(res,401,{error:"Nieprawidłowy kod Authenticatora."});
+   if(!valid(decrypt(saved),body.token)){await badCode();return send(res,401,{error:"Nieprawidłowy kod Authenticatora."});}
    return send(res,200,{ok:true});
   }
   if(action==="remove"){
