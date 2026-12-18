@@ -169,6 +169,16 @@ export default async function handler(req,res){
       return send(res,200,{ok:true,teacherName:name});
     }
 
+    if(req.method==='POST'&&action==='teacher-get-name'){
+      const code=String(req.headers['x-sync-code']||'').trim();
+      if(code.length<4||code.length>100)return send(res,401,{error:'Połącz dziennik kodem synchronizacji.'});
+      const key=syncKey(code);
+      if(!await redis(['GET',key]))return send(res,404,{error:'Nie znaleziono dziennika dla tego kodu synchronizacji.'});
+      const raw=await redis(['GET',teacherProfileKey(key)]);
+      const profile=raw?JSON.parse(raw):{};
+      return send(res,200,{teacherName:profile.teacherName||''});
+    }
+
     // 4) Nauczyciel: tworzy kod dla ucznia
     if(req.method==='POST'&&action==='teacher-create-code'){
       if(!await teacherAuth(req,res))return;
@@ -207,7 +217,7 @@ export default async function handler(req,res){
         const invite=inviteRaw?JSON.parse(inviteRaw):{};
         if(!(q.inviteCode in names))names[q.inviteCode]=invite.childName||q.childName||'';
         list.push({id:q.id,inviteCode:q.inviteCode,parentName:invite.parentName||q.parentName,
-        inviteCode:q.inviteCode,contact:q.contact,createdAt:q.createdAt,childName:names[q.inviteCode]||q.childName||''});
+        contact:q.contact,createdAt:q.createdAt,childName:names[q.inviteCode]||q.childName||''});
       }
       list.sort((a,b)=>a.createdAt-b.createdAt);
       return send(res,200,{requests:list});
