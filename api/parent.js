@@ -269,6 +269,7 @@ export default async function handler(req,res){
           code:inv.code||code,
           childId:inv.childId,
           childName:inv.childName||'',
+          parentName:inv.parentName||'',
           active:!!inv.active,
           autoApprove:!!inv.autoApprove,
           createdAt:inv.createdAt||0
