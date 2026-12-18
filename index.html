@@ -655,6 +655,8 @@ function render(){
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
   main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
+  if(tab==='ustawienia'){const n=$('#teacherDisplayName');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';}
+  if(tab==='wiadomosci'){const n=$('#messageSendForm [name=from]');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';}
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
@@ -670,6 +672,12 @@ const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br
 
 
 /* ============ Wiadomości rodzic–nauczyciel ============ */
+const TEACHER_NAME_KEY='edukot-teacher-display-name';
+async function saveTeacherDisplayName(){
+ const input=$('#teacherDisplayName'),status=$('#teacherDisplayNameStatus'),code=localStorage.getItem(SYNC_KEY)||'';
+ if(!code){status.textContent='Najpierw połącz dziennik kodem synchronizacji.';return}
+ try{const r=await fetch('/api/parent',{method:'POST',headers:{'Content-Type':'application/json','x-sync-code':code},body:JSON.stringify({action:'teacher-update-name',teacherName:input.value.trim()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Nie udało się zapisać');localStorage.setItem(TEACHER_NAME_KEY,d.teacherName);status.textContent='✅ Imię nauczyciela zapisane i widoczne u rodziców.';const from=$('#messageSendForm [name=from]');if(from)from.value=d.teacherName;}catch(e){status.textContent='❌ '+e.message}
+}
 async function messageRequest(action,data={}){
   const code=localStorage.getItem(SYNC_KEY)||'';
   if(!code)throw new Error('Najpierw połącz urządzenie kodem synchronizacji w Ustawieniach.');
@@ -914,6 +922,9 @@ function vUstawienia(){
   <p class="note">Kody jednorazowe z Google Authenticator, Microsoft Authenticator lub innej aplikacji TOTP. Konfiguracja jest przypisana do kodu synchronizacji.</p>
   <div class="toolbar"><button class="btn primary" type="button" data-act="setupAuthenticator">➕ Skonfiguruj Authenticator</button><button class="btn danger" type="button" data-act="removeAuthenticator">Usuń Authenticator</button></div>
   <div id="authenticatorStatus" class="note">Sprawdzanie statusu…</div>
+  <h2 style="margin-top:22px">👩‍🏫 Dane nauczyciela</h2>
+  <p class="note">To imię będzie wyświetlane rodzicom przy wiadomościach. Zmiana zapisuje się dla całego dziennika i odświeża u rodziców.</p>
+  <div class="toolbar"><input id="teacherDisplayName" maxlength="80" placeholder="Imię i nazwisko nauczyciela" style="max-width:280px"><button class="btn primary" type="button" data-act="saveTeacherDisplayName">Zapisz imię</button></div><div id="teacherDisplayNameStatus" class="note"></div>
   <h2 style="margin-top:22px">Informacje ℹ️</h2>
 
   <h2 style="margin-top:22px">Szkoła</h2>
@@ -958,7 +969,8 @@ function kidModal(kid){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,kid=db.kids.find(k=>k.id===b.dataset.kid);
-  if(act==='registerPasskey'){addPasskey();return;}
+  if(act==='saveTeacherDisplayName'){saveTeacherDisplayName();return;}
+   if(act==='registerPasskey'){addPasskey();return;}
   if(act==='setupAuthenticator'){setupAuthenticator();return;}
   if(act==='removeAuthenticator'){removeAuthenticator();return;}
    if(act==='removePasskey'){removePasskey();return;}
