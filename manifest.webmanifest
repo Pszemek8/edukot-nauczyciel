@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "EduKot dla Nauczyciela",
-  "short_name": "EduKot",
+  "name": "EduKot Nauczyciel",
+  "short_name": "EduKot Nauczyciel",
   "description": "Panel nauczyciela EduKot",
   "start_url": "/",
   "scope": "/",
