@@ -59,6 +59,9 @@ export default async function handler(req,res){
       if(!inv)return send(res,404,{error:'Nie znaleziono takiego kodu'});
       const invObj=JSON.parse(inv);
       if(!invObj.active)return send(res,410,{error:'Ten kod został wyłączony'});
+      // Jeden kod zaproszenia ma jedną wspólną nazwę opiekuna.
+      if(!invObj.parentName){invObj.parentName=name;await redis(['SET',inviteKey(code),JSON.stringify(invObj),'EX',INVITE_TTL]);}
+      const boundName=String(invObj.parentName||name).slice(0,80);
       const id=randomBytes(18).toString('hex');
 
       // Kod z autoApprove: natychmiastowa sesja, bez kolejki u nauczyciela
@@ -70,12 +73,12 @@ export default async function handler(req,res){
           syncKey:invObj.syncKey||syncKey(invObj.syncCode),
           parentName:name
         }),'EX',SESSION_TTL]);
-        const request={id,inviteCode:code,parentName:name,contact,status:'approved',session,createdAt:Date.now(),childId:invObj.childId,childName:invObj.childName||'',autoApprove:true};
+        const request={id,inviteCode:code,parentName:boundName,contact,status:'approved',session,createdAt:Date.now(),childId:invObj.childId,childName:invObj.childName||'',autoApprove:true};
         await redis(['SET',reqKey(id),JSON.stringify(request),'EX',REQUEST_TTL]);
         return send(res,200,{ok:true,requestId:id,status:'approved',approved:true,session});
       }
 
-      const request={id,inviteCode:code,parentName:name,contact,status:'pending',createdAt:Date.now(),childId:invObj.childId,childName:invObj.childName||''};
+      const request={id,inviteCode:code,parentName:boundName,contact,status:'pending',createdAt:Date.now(),childId:invObj.childId,childName:invObj.childName||''};
       await redis(['SET',reqKey(id),JSON.stringify(request),'EX',REQUEST_TTL]);
       await redis(['SADD','edukot:requests',hash(id)+':'+id]);
       return send(res,200,{ok:true,requestId:id,status:'pending'});
@@ -119,6 +122,7 @@ export default async function handler(req,res){
       return send(res,200,{
         approved:true,
         parentName:s.parentName||'',
+         
         child:safeChild,
         attendance,
         tests:Array.isArray(d.tests)?d.tests:[],
@@ -126,6 +130,26 @@ export default async function handler(req,res){
         klass:d.klass||d.group||'EduKot 2.0',
         school:d.school||''
       });
+    }
+
+    // Rodzic zmienia nazwę przypisaną do swojego kodu (i sesji).
+    if(req.method==='POST'&&action==='update-parent-name'){
+      const token=String(req.headers['x-parent-session']||'');
+      if(!token)return send(res,401,{error:'Brak sesji rodzica'});
+      const raw=await redis(['GET',sessionKey(token)]);
+      if(!raw)return send(res,401,{error:'Sesja wygasła'});
+      const s=JSON.parse(raw);
+      if(!s.approved||!s.inviteCode)return send(res,403,{error:'Nie można zmienić nazwy dla tej sesji'});
+      const name=String(body.parentName||'').trim().slice(0,80);
+      if(name.length<2)return send(res,400,{error:'Wpisz imię lub nazwę opiekuna (min. 2 znaki)'});
+      const invRaw=await redis(['GET',inviteKey(s.inviteCode)]);
+      if(!invRaw)return send(res,404,{error:'Kod rodzica już nie istnieje'});
+      const inv=JSON.parse(invRaw);
+      inv.parentName=name;
+      await redis(['SET',inviteKey(s.inviteCode),JSON.stringify(inv),'EX',INVITE_TTL]);
+      s.parentName=name;
+      await redis(['SET',sessionKey(token),JSON.stringify(s),'EX',SESSION_TTL]);
+      return send(res,200,{ok:true,parentName:name});
     }
 
     // 4) Nauczyciel: tworzy kod dla ucznia
