@@ -1,20 +1,20 @@
 {
   "id": "/",
-  "name": "EduKot 2.0 – Panel nauczyciela",
+  "name": "EduKot dla Nauczyciela",
   "short_name": "EduKot",
-  "description": "Panel nauczyciela EduKot 2.0",
+  "description": "Panel nauczyciela EduKot",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#fffdf5",
+  "background_color": "#ffffff",
   "theme_color": "#2b4c9b",
   "icons": [
     {
       "src": "/icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
