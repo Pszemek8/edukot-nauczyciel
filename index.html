@@ -898,7 +898,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='loadInvites'){
     try{
       const d=await teacherAccess('teacher-list-invites');
-      $('#inviteList').innerHTML=d.invites.length?d.invites.map(inv=>`<div class="entry"><b>${esc(inv.code)}</b> · ${esc(inv.childName||'uczeń')}${inv.active?' · <span style="color:var(--ok)">aktywny</span>':' · <span style="color:var(--bad)">wyłączony</span>'}${inv.autoApprove?' · <span style="color:var(--blue)">natychmiastowy</span>':' · z potwierdzeniem'}<div>${inv.createdAt?new Date(inv.createdAt).toLocaleString('pl-PL'):''}</div><button class="btn ${inv.active?'danger':'primary'}" data-toggle-invite="${esc(inv.code)}" data-active="${inv.active?'0':'1'}">${inv.active?'Wyłącz kod':'Włącz kod'}</button></div>`).join(''):'Brak wygenerowanych kodów.';
+      $('#inviteList').innerHTML=d.invites.length?d.invites.map(inv=>`<div class="entry"><b>${esc(inv.code)}</b> · ${esc(inv.childName||'uczeń')}<div>👨‍👩‍👧 Rodzic: <b>${esc(inv.parentName||'jeszcze nie połączono')}</b></div>${inv.active?' · <span style="color:var(--ok)">aktywny</span>':' · <span style="color:var(--bad)">wyłączony</span>'}${inv.autoApprove?' · <span style="color:var(--blue)">natychmiastowy</span>':' · z potwierdzeniem'}<div>${inv.createdAt?new Date(inv.createdAt).toLocaleString('pl-PL'):''}</div><button class="btn ${inv.active?'danger':'primary'}" data-toggle-invite="${esc(inv.code)}" data-active="${inv.active?'0':'1'}">${inv.active?'Wyłącz kod':'Włącz kod'}</button></div>`).join(''):'Brak wygenerowanych kodów.';
     }catch(x){$('#inviteList').textContent=x.message}
   }
   const a=e.target.dataset?.parentAction;
