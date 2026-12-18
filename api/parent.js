@@ -22,6 +22,13 @@ const reqKey=id=>'edukot:request:'+hash(id);
 const sessionKey=id=>'edukot:session:'+hash(id);
 const INVITES_SET='edukot:invites';
 
+async function teacherSyncAuth(req,res,body={}){
+  const code=String(req.headers['x-sync-code']||body.syncCode||'').trim();
+  if(code.length<4||code.length>100){send(res,401,{error:'Połącz dziennik kodem synchronizacji.'});return false}
+  if(!await redis(['GET',syncKey(code)])){send(res,401,{error:'Nieprawidłowy kod synchronizacji.'});return false}
+  return true;
+}
+
 const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'?').split(',')[0].trim();
 
 // Prosty limit prób (ochrona przed zgadywaniem PIN-u i spamem próśb)
@@ -170,6 +177,7 @@ export default async function handler(req,res){
 
     // 4) Nauczyciel: tworzy kod dla ucznia
     if(req.method==='POST'&&action==='teacher-create-code'){
+      if(!await teacherSyncAuth(req,res,body))return;
       const code=String(body.code||'').trim().toUpperCase(),childId=String(body.childId||''),syncCode=String(body.syncCode||'');
       if(code.length<4||!childId||syncCode.length<4)return send(res,400,{error:'Wybierz ucznia, kod i połącz dziennik kodem synchronizacji'});
       if(!/^[A-Z0-9\-_]{4,40}$/.test(code))return send(res,400,{error:'Kod może zawierać tylko litery, cyfry, myślnik i podkreślenie (4–40 znaków)'});
@@ -193,6 +201,7 @@ export default async function handler(req,res){
 
     // 5) Nauczyciel: lista oczekujących próśb
     if(req.method==='GET'&&action==='teacher-requests'){
+      if(!await teacherSyncAuth(req,res,body))return;
       const members=await redis(['SMEMBERS','edukot:requests'])||[];
       const list=[],names={};
       for(const m of members){
@@ -212,6 +221,7 @@ export default async function handler(req,res){
 
     // 6) Nauczyciel: akceptuje lub odrzuca
     if(req.method==='POST'&&(action==='teacher-approve'||action==='teacher-reject')){
+      if(!await teacherSyncAuth(req,res,body))return;
       const id=String(body.requestId||'');
       const raw=await redis(['GET',reqKey(id)]);
       if(!raw)return send(res,404,{error:'Nie znaleziono prośby'});
@@ -243,6 +253,7 @@ export default async function handler(req,res){
 
     // 7) Nauczyciel: lista aktywnych kodów zaproszeń
     if(req.method==='GET'&&action==='teacher-list-invites'){
+      if(!await teacherSyncAuth(req,res,body))return;
       const members=await redis(['SMEMBERS',INVITES_SET])||[];
       const list=[];
       for(const m of members){
@@ -266,6 +277,7 @@ export default async function handler(req,res){
 
     // 8) Nauczyciel: wyłącza / włącza kod
     if(req.method==='POST'&&action==='teacher-toggle-invite'){
+      if(!await teacherSyncAuth(req,res,body))return;
       const code=String(body.code||'').trim().toUpperCase();
       if(code.length<4)return send(res,400,{error:'Podaj kod'});
       const raw=await redis(['GET',inviteKey(code)]);
