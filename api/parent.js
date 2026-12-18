@@ -118,6 +118,7 @@ export default async function handler(req,res){
       };
       return send(res,200,{
         approved:true,
+        parentName:s.parentName||'',
         child:safeChild,
         attendance,
         tests:Array.isArray(d.tests)?d.tests:[],
