@@ -656,7 +656,7 @@ function render(){
   const main=$('#main');
   main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
   if(tab==='ustawienia'){const n=$('#teacherDisplayName');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';}
-  if(tab==='wiadomosci'){const n=$('#messageSendForm [name=from]');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';}
+  if(tab==='wiadomosci'){const saved=localStorage.getItem(TEACHER_NAME_KEY)||'';const n=$('#messageSendForm [name=from]');if(n)n.value=saved;const inbox=$('#messageInboxForm [name=name]');if(inbox)inbox.value=saved;}
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
