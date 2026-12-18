@@ -399,6 +399,15 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
   .ai-tool{font-size:14px;padding:8px;text-align:center}
   .ai-chat-column #aiMessages{min-height:240px;max-height:none}
 }
+/* Desktop: zwykłe zakładki przewijają całą stronę; tylko czat AI ma własny scroll. */
+@media (min-width: 701px) {
+  html, body { height:auto; min-height:100%; overflow-y:auto !important; }
+  #app.wrap { height:auto !important; min-height:100vh; }
+  #app .book { height:auto !important; min-height:100vh; max-height:none !important; overflow:visible !important; }
+  #app main#main { flex:1 0 auto !important; height:auto !important; min-height:0; overflow:visible !important; }
+  #app main#main:has(.ai-messenger) { height:calc(100vh - 150px) !important; min-height:480px; overflow:hidden !important; }
+  #main:has(.ai-messenger) .ai-messenger { height:100%; min-height:0; }
+}
 </style>
 <script>
   // Przywróć wybrany motyw przed wyświetleniem strony.
@@ -437,7 +446,6 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
       </div>
       <div class="sp"></div>
       <span id="syncStatus" style="font-size:15px;opacity:.9"></span>
-      <button class="btn" id="aiHeaderBtn" type="button">🤖 AI Nauczyciel</button>
       <button class="btn" id="lockBtn">🔒 Zablokuj</button>
     </header>
     <nav id="nav"></nav>
@@ -690,7 +698,6 @@ async function loadMessages(name){
  try{const data=await messageRequest('inbox',{name});box.innerHTML=data.messages.length?data.messages.map(m=>`<article class="entry"><div class="meta">${esc(m.from)} → ${esc(m.to)} · ${new Date(m.createdAt).toLocaleString('pl-PL')}</div><h3>${esc(m.subject)}</h3><p style="white-space:pre-wrap">${esc(m.message)}</p></article>`).join(''):'<p class="note">Brak wiadomości dla tego imienia.</p>'}
  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>'}
 }
-$('#aiHeaderBtn').addEventListener('click',()=>{tab='ai';render();});
 document.addEventListener('submit',async e=>{
  if(e.target.id==='messageSendForm'){
   e.preventDefault();const fd=new FormData(e.target),button=e.target.querySelector('button[type="submit"]');button.disabled=true;
