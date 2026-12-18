@@ -71,7 +71,8 @@ export default async function handler(req,res){
           approved:true,
           childId:invObj.childId,
           syncKey:invObj.syncKey||syncKey(invObj.syncCode),
-          parentName:name
+          parentName:boundName,
+          inviteCode:code
         }),'EX',SESSION_TTL]);
         const request={id,inviteCode:code,parentName:boundName,contact,status:'approved',session,createdAt:Date.now(),childId:invObj.childId,childName:invObj.childName||'',autoApprove:true};
         await redis(['SET',reqKey(id),JSON.stringify(request),'EX',REQUEST_TTL]);
@@ -190,7 +191,8 @@ export default async function handler(req,res){
           const inv=await redis(['GET',inviteKey(q.inviteCode)]);
           names[q.inviteCode]=inv?JSON.parse(inv).childName||'':(q.childName||'');
         }
-        list.push({id:q.id,inviteCode:q.inviteCode,parentName:q.parentName,contact:q.contact,createdAt:q.createdAt,childName:names[q.inviteCode]||q.childName||''});
+        list.push({id:q.id,inviteCode:q.inviteCode,parentName:inv.parentName||q.parentName,
+        inviteCode:q.inviteCode,contact:q.contact,createdAt:q.createdAt,childName:names[q.inviteCode]||q.childName||''});
       }
       list.sort((a,b)=>a.createdAt-b.createdAt);
       return send(res,200,{requests:list});
