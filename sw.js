@@ -1,7 +1,7 @@
-const CACHE = "edukot-teacher-pwa-v6";
+const CACHE = "edukot-teacher-pwa-v7";
 const CORE = [
   "/", "/manifest.webmanifest",
-  "/icons/icon.svg"
+  "/icons/icon.svg", "/icons/icon.png"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
