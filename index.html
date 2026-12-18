@@ -716,9 +716,7 @@ async function showParentPicker(){
  modal.classList.remove('hidden');modal.style.display='flex';list.innerHTML='<p class="note">⏳ Wczytuję listę rodziców…</p>';
  try{
   const data=await teacherAccess('teacher-list-invites');
-  const byKid=new Map();
-  (data.invites||[]).forEach(inv=>{if(!inv.active||!inv.parentName||!inv.childId)return;byKid.set(String(inv.childId),inv)});
-  const choices=[...byKid.values()].sort((a,b)=>String(a.childName).localeCompare(String(b.childName),'pl'));
+  const choices=(data.invites||[]).filter(inv=>inv.active&&inv.parentName&&inv.childId).sort((a,b)=>String(a.childName).localeCompare(String(b.childName),'pl')||String(a.parentName).localeCompare(String(b.parentName),'pl'));
   list.innerHTML=choices.length?choices.map(inv=>`<button class="btn" type="button" data-pick-parent="${esc(inv.parentName)}" data-pick-child="${esc(inv.childName||'Uczeń')}" style="display:block;width:100%;text-align:left;margin:8px 0;padding:14px">🐱 <b>${esc(inv.childName||'Uczeń')}</b><br><small>Rodzic: ${esc(inv.parentName)}</small></button>`).join(''):'<p class="note">Nie ma jeszcze połączonych rodziców z aktywnymi kodami.</p>';
  }catch(err){list.innerHTML='<p class="note">'+esc(err.message)+'</p>'}
 }
