@@ -17,6 +17,7 @@ async function redis(cmd){
 // Klucz musi być identyczny jak w /api/sync.js
 const syncKey=code=>'dziennik-kotow:sync:'+hash('dziennik-kotow:'+code);
 const inviteKey=code=>'edukot:invite:'+hash(String(code).trim().toUpperCase());
+const teacherProfileKey=key=>'edukot:teacher-profile:'+hash(key);
 const reqKey=id=>'edukot:request:'+hash(id);
 const sessionKey=id=>'edukot:session:'+hash(id);
 const INVITES_SET='edukot:invites';
@@ -41,7 +42,7 @@ async function teacherAuth(req,res){
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Access-Control-Allow-Origin','*');
-  res.setHeader('Access-Control-Allow-Headers','Content-Type,x-teacher-pin,x-parent-session');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type,x-teacher-pin,x-parent-session,x-sync-code');
   res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
   if(req.method==='OPTIONS')return res.status(204).end();
   try{
@@ -120,9 +121,12 @@ export default async function handler(req,res){
         remarks:Array.isArray(child.remarks)?child.remarks:[],
         points:child.points&&typeof child.points==='object'?{plus:Number(child.points.plus)||0,minus:Number(child.points.minus)||0}:{plus:0,minus:0}
       };
+      const profileRaw=await redis(['GET',teacherProfileKey(s.syncKey||syncKey(s.syncCode))]);
+      const teacherProfile=profileRaw?JSON.parse(profileRaw):{};
       return send(res,200,{
         approved:true,
         parentName:s.parentName||'',
+        teacherName:teacherProfile.teacherName||'',
          
         child:safeChild,
         attendance,
@@ -151,6 +155,18 @@ export default async function handler(req,res){
       s.parentName=name;
       await redis(['SET',sessionKey(token),JSON.stringify(s),'EX',SESSION_TTL]);
       return send(res,200,{ok:true,parentName:name});
+    }
+
+    // Nauczyciel ustawia nazwę widoczną dla rodziców; profil jest wspólny dla dziennika.
+    if(req.method==='POST'&&action==='teacher-update-name'){
+      const code=String(req.headers['x-sync-code']||'').trim();
+      if(code.length<4||code.length>100)return send(res,401,{error:'Połącz dziennik kodem synchronizacji.'});
+      const key=syncKey(code);
+      if(!await redis(['GET',key]))return send(res,404,{error:'Nie znaleziono dziennika dla tego kodu synchronizacji.'});
+      const name=String(body.teacherName||'').trim().slice(0,80);
+      if(name.length<2)return send(res,400,{error:'Wpisz imię i nazwisko nauczyciela (min. 2 znaki).'});
+      await redis(['SET',teacherProfileKey(key),JSON.stringify({teacherName:name,updatedAt:Date.now()}),'EX',INVITE_TTL]);
+      return send(res,200,{ok:true,teacherName:name});
     }
 
     // 4) Nauczyciel: tworzy kod dla ucznia
@@ -187,11 +203,10 @@ export default async function handler(req,res){
         if(!x){await redis(['SREM','edukot:requests',m]);continue}
         const q=JSON.parse(x);
         if(q.status!=='pending'){await redis(['SREM','edukot:requests',m]);continue}
-        if(!(q.inviteCode in names)){
-          const inv=await redis(['GET',inviteKey(q.inviteCode)]);
-          names[q.inviteCode]=inv?JSON.parse(inv).childName||'':(q.childName||'');
-        }
-        list.push({id:q.id,inviteCode:q.inviteCode,parentName:inv.parentName||q.parentName,
+        const inviteRaw=await redis(['GET',inviteKey(q.inviteCode)]);
+        const invite=inviteRaw?JSON.parse(inviteRaw):{};
+        if(!(q.inviteCode in names))names[q.inviteCode]=invite.childName||q.childName||'';
+        list.push({id:q.id,inviteCode:q.inviteCode,parentName:invite.parentName||q.parentName,
         inviteCode:q.inviteCode,contact:q.contact,createdAt:q.createdAt,childName:names[q.inviteCode]||q.childName||''});
       }
       list.sort((a,b)=>a.createdAt-b.createdAt);
@@ -221,7 +236,8 @@ export default async function handler(req,res){
         approved:true,
         childId:inv.childId,
         syncKey:inv.syncKey||syncKey(inv.syncCode),
-        parentName:q.parentName
+        parentName:inv.parentName||q.parentName,
+        inviteCode:q.inviteCode
       }),'EX',SESSION_TTL]);
       q.status='approved';q.session=session;
       await redis(['SET',reqKey(id),JSON.stringify(q),'EX',REQUEST_TTL]);
