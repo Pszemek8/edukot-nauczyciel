@@ -398,6 +398,7 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
     <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
     <div class="pad" id="pad"></div>
     <button class="btn primary hidden" id="passkeyLogin" type="button" style="margin-top:12px;width:100%">🔑 Zaloguj za pomocą Passkey</button>
+    <button class="btn hidden" id="authenticatorLogin" type="button" style="margin-top:8px;width:100%">🔐 Zaloguj kodem Authenticatora</button>
     <button class="linkbtn" id="forgot">Nie pamiętam PIN-u</button>
   </div>
 </div>
@@ -494,6 +495,33 @@ async function key(k){
   }
 }
 function unlock(){pinBuf='';$('#lock').classList.add('hidden');$('#app').classList.remove('hidden');render();syncNow()}
+async function authenticatorRequest(action,body={}){
+  const syncCode=localStorage.getItem(SYNC_KEY)||'';
+  if(!syncCode)throw new Error('Najpierw połącz EduKota kodem synchronizacji.');
+  const response=await fetch('/api/authenticator',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','x-sync-code':syncCode},body:JSON.stringify({action,...body})});
+  const data=await response.json().catch(()=>({error:'Nieprawidłowa odpowiedź serwera'}));
+  if(!response.ok)throw new Error(data.error||'Błąd Authenticatora');
+  return data;
+}
+async function refreshAuthenticator(){
+  const button=$('#authenticatorLogin'),status=$('#authenticatorStatus');
+  try{const state=await authenticatorRequest('status');button.classList.toggle('hidden',!state.enabled);if(status)status.textContent=state.enabled?'✅ Authenticator jest skonfigurowany dla tego kodu synchronizacji.':'Authenticator nie jest jeszcze skonfigurowany.';}
+  catch(error){button.classList.add('hidden');if(status)status.textContent=error.message;}
+}
+async function setupAuthenticator(){
+  try{
+    const setup=await authenticatorRequest('setup');
+    const mod=await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');const QRCode=mod.default;
+    modal('Skonfiguruj Authenticator','<p>Zeskanuj kod QR w aplikacji Authenticator.</p><div style="text-align:center;margin:14px"><canvas id="authQr" style="max-width:100%"></canvas></div><p class="note">Możesz też wpisać ten klucz ręcznie:</p><input readonly value="'+setup.secret+'" style="width:100%;text-align:center"><label style="margin-top:12px">Kod 6-cyfrowy z aplikacji</label><input name="token" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000">',async fd=>{
+      try{await authenticatorRequest('confirm-setup',{secret:setup.secret,token:String(fd.get('token')||'').trim()});alert('Authenticator został dodany!');await refreshAuthenticator();render();}
+      catch(error){alert(error.message)}
+    },'Potwierdź');
+    await QRCode.toCanvas($('#authQr'),setup.uri,{width:220,margin:2});
+  }catch(error){alert('Nie udało się skonfigurować Authenticatora: '+error.message)}
+}
+async function loginWithAuthenticator(){const token=prompt('Wpisz aktualny 6-cyfrowy kod z Authenticatora:');if(!token)return;try{await authenticatorRequest('verify',{token:token.trim()});unlock()}catch(error){alert(error.message)}}
+async function removeAuthenticator(){const token=prompt('Aby usunąć Authenticator, wpisz aktualny kod 6-cyfrowy:');if(!token)return;try{await authenticatorRequest('remove',{token:token.trim()});alert('Authenticator usunięty.');await refreshAuthenticator();render()}catch(error){alert(error.message)}}
+$('#authenticatorLogin').addEventListener('click',loginWithAuthenticator);
 async function passkeyRequest(action,body={},pin=''){
   const response=await fetch('/api/passkey'+(action==='status'?'?action=status':''),{
     method:action==='status'?'GET':'POST',
@@ -521,6 +549,7 @@ async function addPasskey(){
     await passkeyRequest('register-verify',{flowId:setup.flowId,response});
     alert('Passkey dodany! Teraz możesz logować się biometrią lub blokadą ekranu urządzenia. 🔑');
     await refreshPasskeyButton();
+  await refreshAuthenticator();
     render();
   }catch(error){alert('Nie udało się dodać Passkey: '+(error.message||'spróbuj ponownie'))}
 }
@@ -782,6 +811,10 @@ function vUstawienia(){
   <h2 style="margin-top:22px">🔑 Passkey</h2>
   <p class="note">Passkey pozwala logować się odciskiem palca, rozpoznawaniem twarzy lub blokadą ekranu urządzenia. PIN aplikacji nadal pozostaje dostępny jako zapasowa metoda.</p>
   <div class="toolbar"><button class="btn primary" type="button" data-act="registerPasskey">➕ Dodaj Passkey</button><button class="btn danger" type="button" data-act="removePasskey">Usuń Passkey</button></div>
+  <h2 style="margin-top:22px">🔐 Authenticator</h2>
+  <p class="note">Kody jednorazowe z Google Authenticator, Microsoft Authenticator lub innej aplikacji TOTP. Konfiguracja jest przypisana do kodu synchronizacji.</p>
+  <div class="toolbar"><button class="btn primary" type="button" data-act="setupAuthenticator">➕ Skonfiguruj Authenticator</button><button class="btn danger" type="button" data-act="removeAuthenticator">Usuń Authenticator</button></div>
+  <div id="authenticatorStatus" class="note">Sprawdzanie statusu…</div>
   <h2 style="margin-top:22px">Informacje ℹ️</h2>
 
   <h2 style="margin-top:22px">Szkoła</h2>
@@ -827,6 +860,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,kid=db.kids.find(k=>k.id===b.dataset.kid);
   if(act==='registerPasskey'){addPasskey();return;}
+  if(act==='setupAuthenticator'){setupAuthenticator();return;}
+  if(act==='removeAuthenticator'){removeAuthenticator();return;}
    if(act==='removePasskey'){removePasskey();return;}
    if(act==='togglePinLock'){const disabled=localStorage.getItem('edukot-pin-disabled')==='1';if(disabled){localStorage.setItem('edukot-pin-disabled','0');alert('PIN włączony.');}else if(confirm('Wyłączyć PIN? Każdy, kto otworzy aplikację na tym urządzeniu, będzie mógł zobaczyć dziennik.')){localStorage.setItem('edukot-pin-disabled','1');alert('PIN wyłączony na tym urządzeniu.');}render();return;}
   if(act==='toggleTheme'){
