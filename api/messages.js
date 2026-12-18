@@ -16,7 +16,7 @@ export default async function handler(req,res){
  try{
   const action=String(body.action||"");
   if(action==="send"){
-   const from=String(body.from||"").trim().slice(0,60),to=String(body.to||"").trim().slice(0,60),subject=String(body.subject||"").trim().slice(0,120),message=String(body.message||"").trim().slice(0,5000);
+   const from=String(parent?parent.parentName:(body.from||"")).trim().slice(0,60),to=String(body.to||"").trim().slice(0,60),subject=String(body.subject||"").trim().slice(0,120),message=String(body.message||"").trim().slice(0,5000);
    if(!from||!to||!subject||!message)return send(res,400,{error:"Uzupełnij wszystkie pola."});
    const old=JSON.parse(await redis(["GET",key])||"[]");
    const item={id:randomUUID(),from,to,subject,message,createdAt:new Date().toISOString()};
@@ -25,7 +25,7 @@ export default async function handler(req,res){
    return send(res,200,{ok:true});
   }
   if(action==="inbox"){
-   const name=String(body.name||"").trim().toLocaleLowerCase("pl-PL");
+   const name=String(parent?parent.parentName:(body.name||"")).trim().toLocaleLowerCase("pl-PL");
    if(!name)return send(res,400,{error:"Wpisz swoje imię, aby otworzyć skrzynkę."});
    const all=JSON.parse(await redis(["GET",key])||"[]");
    return send(res,200,{messages:(Array.isArray(all)?all:[]).filter(m=>String(m.to||"").trim().toLocaleLowerCase("pl-PL")===name)});
