@@ -437,6 +437,7 @@ nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
       </div>
       <div class="sp"></div>
       <span id="syncStatus" style="font-size:15px;opacity:.9"></span>
+      <button class="btn" id="aiHeaderBtn" type="button">🤖 AI Nauczyciel</button>
       <button class="btn" id="lockBtn">🔒 Zablokuj</button>
     </header>
     <nav id="nav"></nav>
@@ -605,9 +606,9 @@ pinMode();
 };
 
 /* ============ Nawigacja ============ */
-const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['ai','🤖 AI Nauczyciel']];
+const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['wiadomosci','✉️ Wiadomości'],['ai','🤖 AI Nauczyciel']];
 let tab='oceny',attDate=today(),remarkKid='';
-const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['ai','🤖','AI']];
+const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['wiadomosci','✉️','Wiadomości'],['ai','🤖','AI']];
 function isMoreTabActive(){return window.matchMedia('(max-width:700px)').matches&&!MOBILE_TABS.slice(0,4).some(([id])=>id===tab)}
 function drawNav(){
   const small=window.matchMedia('(max-width:700px)').matches;
@@ -645,7 +646,7 @@ function render(){
   document.title='EduKot Nauczyciel';
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
-  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,ai:vAI}[tab]();
+  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
@@ -658,6 +659,48 @@ function render(){
   if(active){active.classList.remove('ios-replay');void active.offsetWidth;active.classList.add('ios-replay')}
 }
 const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br><button class="btn primary" data-act="goklasa">Dodaj pierwszego kotka</button></div>`;
+
+
+/* ============ Wiadomości rodzic–nauczyciel ============ */
+async function messageRequest(action,data={}){
+  const code=localStorage.getItem(SYNC_KEY)||'';
+  if(!code)throw new Error('Najpierw połącz urządzenie kodem synchronizacji w Ustawieniach.');
+  const r=await fetch('/api/messages',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','x-sync-code':code},body:JSON.stringify({action,...data})});
+  const result=await r.json().catch(()=>({error:'Nieprawidłowa odpowiedź serwera.'}));
+  if(!r.ok)throw new Error(result.error||'Błąd wiadomości.');
+  return result;
+}
+function vWiadomosci(){
+ return `<section class="entry" style="max-width:850px;margin:0 auto">
+ <h2>✉️ Wiadomości</h2>
+ <p class="note">Prosta poczta między rodzicem a nauczycielem. Wpisz imiona, temat i treść.</p>
+ <form id="messageSendForm">
+ <div class="grid2"><div><label>Twoje imię</label><input name="from" maxlength="60" required placeholder="np. Anna"></div>
+ <div><label>Do (imię odbiorcy)</label><input name="to" maxlength="60" required placeholder="np. Pani Kasia"></div></div>
+ <label>Temat</label><input name="subject" maxlength="120" required placeholder="np. Pytanie o pracę domową">
+ <label>Wiadomość</label><textarea name="message" rows="4" maxlength="5000" required placeholder="Napisz wiadomość..."></textarea>
+ <div class="dlgbtns"><button class="btn primary" type="submit">📨 Wyślij</button></div>
+ </form></section>
+ <section class="entry" style="max-width:850px;margin:16px auto">
+ <h2>📥 Odebrane</h2><form id="messageInboxForm" class="toolbar"><input name="name" maxlength="60" required placeholder="Wpisz swoje imię"><button class="btn" type="submit">Pokaż wiadomości</button></form>
+ <div id="messageInbox"><p class="note">Wpisz swoje imię, aby zobaczyć wiadomości.</p></div></section>`;
+}
+async function loadMessages(name){
+ const box=$('#messageInbox');if(!box)return;box.innerHTML='<p class="note">⏳ Wczytuję…</p>';
+ try{const data=await messageRequest('inbox',{name});box.innerHTML=data.messages.length?data.messages.map(m=>`<article class="entry"><div class="meta">${esc(m.from)} → ${esc(m.to)} · ${new Date(m.createdAt).toLocaleString('pl-PL')}</div><h3>${esc(m.subject)}</h3><p style="white-space:pre-wrap">${esc(m.message)}</p></article>`).join(''):'<p class="note">Brak wiadomości dla tego imienia.</p>'}
+ catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>'}
+}
+$('#aiHeaderBtn').addEventListener('click',()=>{tab='ai';render();});
+document.addEventListener('submit',async e=>{
+ if(e.target.id==='messageSendForm'){
+  e.preventDefault();const fd=new FormData(e.target),button=e.target.querySelector('button[type="submit"]');button.disabled=true;
+  try{await messageRequest('send',{from:fd.get('from'),to:fd.get('to'),subject:fd.get('subject'),message:fd.get('message')});alert('Wiadomość wysłana! 📩');e.target.reset();}
+  catch(error){alert(error.message)}finally{button.disabled=false}
+ }
+ if(e.target.id==='messageInboxForm'){
+  e.preventDefault();const name=String(new FormData(e.target).get('name')||'').trim();if(name){localStorage.setItem('edukot-message-name',name);loadMessages(name)}
+ }
+});
 
 /* ============ AI Nauczyciel ============ */
 let aiMessages=[];
