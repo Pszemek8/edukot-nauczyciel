@@ -8,8 +8,1027 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+
 <link rel="apple-touch-icon" href="/icons/icon.svg">
 <title>EduKot – Panel nauczyciela</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --desk:#2f5d50; --paper:#fffdf5; --line:#cfe3f1; --margin:#e57373;
+  --ink:#2b2b3a; --blue:#2b4c9b; --soft:#f3efe0; --ok:#5aa469; --warn:#e8a33d; --bad:#d9534f;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);font-family:'Patrick Hand','Comic Sans MS',cursive,sans-serif;color:var(--ink);font-size:18px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* ---------- Lock ---------- */
+#lock{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.lockbox{background:var(--soft);border:2px solid var(--line);border-radius:18px;padding:26px 24px;width:min(340px,100%);text-align:center}
+.lockbox .cat{font-size:54px}
+.lockbox h1{font-family:'Caveat',cursive;font-size:32px;margin:4px 0 2px;color:var(--blue)}
+.lockbox p{margin:4px 0 12px;opacity:.8}
+.dots{display:flex;gap:12px;justify-content:center;margin:10px 0 16px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--blue);display:block}
+.dots i.on{background:var(--blue)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{padding:12px 0;font-size:22px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.pad button:active{background:var(--line)}
+.shake{animation:shake .35s}
+
+/* Animacja łapki po kliknięciu przycisku PIN-u */
+.pad button{position:relative;overflow:visible}
+.paw-pop{
+  position:absolute;
+  left:50%;
+  top:50%;
+  z-index:5;
+  pointer-events:none;
+  font-size:25px;
+  line-height:1;
+  transform:translate(-50%,-50%) scale(.35) rotate(-18deg);
+  opacity:0;
+  animation:pawPop .65s ease-out forwards;
+}
+@keyframes pawPop{
+  0%{transform:translate(-50%,-50%) scale(.35) rotate(-18deg);opacity:0}
+  25%{opacity:1}
+  100%{transform:translate(-50%,-115%) scale(1.25) rotate(12deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .paw-pop{animation-duration:.01ms}
+}
+
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.linkbtn{background:none;border:none;color:var(--blue);text-decoration:underline;cursor:pointer;margin-top:14px;font-size:15px}
+
+/* ---------- Book ---------- */
+.wrap{min-height:100vh;display:flex;flex-direction:column}
+.book{background:var(--paper);flex:1;display:flex;flex-direction:column;min-height:100vh}
+header.top{position:sticky;top:0;z-index:10;background:#2b4c9b;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.top .logo{font-size:38px}
+header.top h1{font-family:'Caveat',cursive;font-size:32px;margin:0;line-height:1}
+header.top small{opacity:.85;display:block}
+header.top .sp{flex:1}
+.btn{background:#fff;color:var(--blue);border:2px solid var(--blue);padding:6px 14px;border-radius:10px;cursor:pointer}
+.btn:hover{background:#eef3ff}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{padding:2px 10px;font-size:15px}
+header.top .btn{border-color:#fff}
+/* iOS 7 – klasyczny, prosty pasek kart */
+nav{display:flex;flex-wrap:wrap;gap:0;padding:6px 8px;background:#f7f7f7;border-top:1px solid #c8c8c8;border-bottom:1px solid #c8c8c8}
+nav button{flex:1;min-width:0;background:transparent;border:0;border-radius:0;padding:7px 10px;color:#777;cursor:pointer}
+nav button.active{background:transparent;color:#0878d1;font-weight:bold}
+nav button span{display:block;text-align:center}
+/* iOS 7 – subtelne animacje interfejsu */
+nav#nav button{transition:color .22s ease,transform .18s ease,opacity .22s ease}
+nav#nav button:active{transform:scale(.88);opacity:.72}
+nav#nav button.active span:first-child{animation:iosTabPop .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes iosTabPop{0%{transform:scale(.78)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+#main.ios-enter{animation:iosPageIn .26s ease-out both;transform-origin:50% 20%}
+@keyframes iosPageIn{from{opacity:0;transform:translateY(9px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+.mobile-more{animation:iosMenuIn .2s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom right}
+.mobile-more button{transition:background .16s ease,transform .16s ease}
+.mobile-more button:active{background:var(--line)!important;transform:scale(.97)}
+@keyframes iosMenuIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ nav#nav button,#main.ios-enter,.mobile-more,.mobile-more button{animation:none!important;transition:none!important}
+}
+
+main{flex:1;padding:18px 24px 28px 52px;position:relative;
+  background-image:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px);
+}
+main::before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:var(--margin)}
+h2{font-family:'Caveat',cursive;font-size:30px;margin:0 0 10px;color:var(--blue)}
+.empty{background:#fff9;border:2px dashed var(--line);padding:18px;border-radius:12px;text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fffd;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.row .name{font-size:21px;min-width:140px;font-weight:bold}
+.row .grow{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:150px}
+.chip{border:none;border-radius:8px;min-width:34px;height:34px;color:#fff;font-size:19px;cursor:pointer;font-weight:bold}
+.g1,.g2{background:var(--bad)}.g3{background:var(--warn)}.g4{background:#8bb34a}.g5,.g6{background:var(--ok)}
+.avg{font-size:15px;background:var(--soft);padding:2px 10px;border-radius:20px;white-space:nowrap}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 10px;width:100%}
+.toolbar input[type=date],.toolbar input[type=password]{width:auto}
+label{display:block;margin:8px 0 2px;font-size:16px}
+.att{min-width:92px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;background:#fff}
+.att.o{background:#dff3e3;border-color:var(--ok)}.att.nb{background:#fbdcdb;border-color:var(--bad)}
+.att.sp{background:#fdf0d5;border-color:var(--warn)}.att.u{background:#dde7fb;border-color:var(--blue)}
+.note{font-size:15px;opacity:.75}
+.entry{background:#fffd;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.entry .meta{font-size:15px;opacity:.7}
+.tag{display:inline-block;border-radius:20px;padding:0 10px;font-size:15px;margin-right:6px}
+.tag.p{background:#dff3e3}.tag.u{background:#fdf0d5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}main{padding:14px 12px 24px 32px}main::before{left:22px}}
+dialog{border:3px solid var(--blue);border-radius:16px;background:var(--paper);padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:#0008}
+dialog h3{font-family:'Caveat',cursive;font-size:28px;margin:0 0 6px;color:var(--blue)}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.emojis{display:flex;flex-wrap:wrap;gap:6px}
+.emojis label{margin:0}
+.emojis input{display:none}
+.emojis span{display:block;font-size:26px;padding:2px 6px;border:2px solid transparent;border-radius:10px;cursor:pointer}
+.emojis input:checked+span{border-color:var(--blue);background:#eef3ff}
+
+/* Ciemny motyw */
+:root.dark{
+  color-scheme:dark;
+  --desk:#111827; --paper:#171c2b; --line:#34415c; --margin:#754b58;
+  --ink:#edf0fa; --blue:#91aaff; --soft:#222b40; --ok:#79c58b; --warn:#f0bd69; --bad:#ff8580;
+}
+:root.dark #lock{background:var(--paper)}
+:root.dark .pad button,:root.dark input,:root.dark textarea,:root.dark select{
+  background:#202a3d;color:var(--ink);border-color:#465675;
+}
+:root.dark .btn{background:#253653;color:#f4f6ff;border-color:#6076a8}
+:root.dark .btn.primary{background:#3658a8;color:white}
+:root.dark .tab{background:#222b40;color:var(--ink);border-color:#465675}
+:root.dark .tab.active{background:var(--paper);color:var(--ink)}
+:root.dark .empty{border-color:#465675}
+:root.dark dialog{background:var(--soft);color:var(--ink);border-color:#465675}
+:root.dark .emojis input:checked+span{background:#303e5a}
+
+
+/* Poprawki czytelności ciemnego motywu */
+:root.dark body,
+:root.dark .book,
+:root.dark main { background-color:var(--paper); color:var(--ink); }
+:root.dark nav { background:#202a3d; border-bottom-color:#718acb; }
+:root.dark nav button {
+  background:transparent; color:#edf0fa; border-color:transparent;
+}
+:root.dark nav button.active {
+  background:transparent; color:#ffffff; border-color:transparent;
+}
+:root.dark .row,
+:root.dark .entry {
+  background:#252f45; color:#edf0fa; border-color:#465675;
+}
+:root.dark .empty {
+  background:#202a3d; color:#edf0fa; border-color:#6076a8;
+}
+:root.dark .att { background:#202a3d; color:#edf0fa; border-color:#6076a8; }
+:root.dark .att.o { background:#244332; border-color:#79c58b; }
+:root.dark .att.nb { background:#4a292f; border-color:#ff8580; }
+:root.dark .att.sp { background:#4a3b25; border-color:#f0bd69; }
+:root.dark .att.u { background:#293b60; border-color:#91aaff; }
+:root.dark .avg { background:#303c55; color:#edf0fa; }
+:root.dark .tag { color:#172033; }
+:root.dark .btn:hover { background:#3a4d70; }
+:root.dark input::placeholder,
+:root.dark textarea::placeholder { color:#aab5ca; opacity:1; }
+:root.dark label, :root.dark p, :root.dark h2, :root.dark h3,
+:root.dark small { color:inherit; }
+:root.dark .emojis span { background:#202a3d; color:#edf0fa; border-color:#465675; }
+
+
+/* iOS 7 – dolny pasek kart na komputerze i telefonie */
+body{padding-bottom:100px}
+nav#nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:flex;justify-content:space-around;gap:0;padding:7px 8px;
+  padding-bottom:calc(7px + env(safe-area-inset-bottom));
+  background:rgba(247,247,247,.98);border:0;border-top:1px solid #c8c8c8;
+  border-radius:0;box-shadow:0 -1px 4px rgba(0,0,0,.08);
+}
+nav#nav button{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;padding:5px 3px;border:0;border-radius:0;
+  background:transparent;color:#777;font:inherit;white-space:nowrap;
+}
+nav#nav button span:first-child{font-size:21px;line-height:1.1}
+nav#nav button span:last-child{font-size:11px;line-height:1.1}
+nav#nav button.active{background:transparent;color:#0878d1;font-weight:bold}
+:root.dark nav#nav{background:rgba(35,39,48,.98);border-top-color:#555}
+:root.dark nav#nav button{color:#aeb4c0}
+:root.dark nav#nav button.active{color:#55aaff}
+@media(max-width:700px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  header.top{padding:10px 14px;gap:8px}
+  header.top .logo{font-size:30px}
+  header.top h1{font-size:27px}
+  header.top .sp{flex:1}
+  main{padding:16px 14px 24px 28px}
+  main::before{left:18px}
+  nav#nav{padding:5px 3px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  nav#nav button{gap:3px;padding:5px 1px;font-size:11px;white-space:normal}
+  nav#nav button span:first-child{font-size:20px}
+  nav#nav button span:last-child{font-size:10px}
+  .row{gap:7px;padding:9px}
+  .row .name{min-width:100%}
+  .btn{min-height:38px}
+}
+.maintenance-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(23,24,39,.94);color:#fff;text-align:center}
+.maintenance-box{width:min(560px,100%);padding:30px 24px;border:1px solid #ffffff44;border-radius:22px;background:#ffffff14;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.maintenance-box .icon{font-size:54px}.maintenance-box h2{color:#fff;font-size:34px}.maintenance-box p{font-size:20px;line-height:1.45}
+/* AI Nauczyciel — papierowy, koci styl EduKota */
+#main:has(.ai-messenger){padding:0 0 12px;background-image:none;min-height:calc(100vh - 190px)}
+#main:has(.ai-messenger)::before{display:none}
+.ai-messenger{display:flex;flex-direction:column;min-height:calc(100vh - 190px);max-width:920px;margin:0 auto;background:var(--paper);border:2px solid var(--line);border-top:0;border-radius:0 0 18px 18px;overflow:hidden}
+.ai-chat-head{display:flex;align-items:center;gap:12px;padding:13px 18px;background:var(--soft);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:2}
+.ai-avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line);font-size:27px;flex:0 0 46px;box-shadow:2px 2px 0 #0000000c}
+.ai-chat-head h2{font-family:'Caveat',cursive;font-size:29px;color:var(--blue);margin:0;line-height:1}
+.ai-chat-head small{font-family:'Patrick Hand',cursive;font-size:15px;color:var(--ok)}
+.ai-chat-head .spacer{flex:1}
+.ai-chat-head button{border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--blue);font-size:17px;padding:7px 10px;cursor:pointer}
+#aiMessages{display:flex;flex-direction:column;gap:14px;padding:18px;flex:1;overflow-y:auto;min-height:300px;background-color:var(--paper);background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+.ai-line{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.ai-line.user{align-self:flex-end;flex-direction:row-reverse}
+.ai-line.assistant{align-self:flex-start}
+.ai-mini-avatar{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);font-size:18px;flex:0 0 31px}
+.ai-bubble{padding:10px 14px;border:2px solid var(--line);border-radius:13px 13px 13px 4px;background:#fffdf5;color:var(--ink);box-shadow:2px 3px 0 #0000000b;font:18px/1.45 'Patrick Hand','Comic Sans MS',cursive;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-line.user .ai-bubble{background:#eaf1ff;color:#263f79;border-color:#b9c9ed;border-radius:13px 13px 4px 13px}
+.ai-welcome{align-self:center;max-width:90%;margin:auto;text-align:center;color:var(--ink);font:18px/1.5 'Patrick Hand',cursive;background:var(--soft);border:2px dashed var(--line);border-radius:16px;padding:20px}
+.ai-welcome strong{display:block;color:var(--blue);font: bold 29px 'Caveat',cursive;margin-bottom:5px}
+#aiChatForm{position:sticky;bottom:0;display:flex;align-items:flex-end;gap:9px;padding:12px;background:var(--soft);border-top:2px solid var(--line)}
+#aiChatForm textarea{flex:1;min-height:44px;max-height:130px;resize:vertical;border:2px solid var(--line);border-radius:13px;padding:9px 13px;background:var(--paper);color:var(--ink);font:18px 'Patrick Hand',cursive;outline:none}
+#aiChatForm textarea:focus{border-color:var(--blue)}
+#aiSend{width:46px;height:46px;border:2px solid var(--blue);border-radius:13px;background:var(--blue);color:#fff;font-size:22px;cursor:pointer;padding:0;box-shadow:2px 2px 0 #00000018}
+#aiSend:disabled{opacity:.55;cursor:wait}
+#aiStatus{position:absolute;left:18px;bottom:2px;font:13px 'Patrick Hand',cursive;color:var(--ink)}
+:root.dark .ai-chat-head{background:var(--soft);border-color:var(--line)}
+:root.dark #aiMessages{background-color:var(--paper)}
+:root.dark .ai-bubble{background:#202a3d;color:var(--ink);border-color:#465675}
+:root.dark .ai-line.user .ai-bubble{background:#293b60;color:#edf0fa;border-color:#6076a8}
+:root.dark .ai-welcome{background:var(--soft);color:var(--ink)}
+:root.dark #aiChatForm{background:var(--soft);border-color:var(--line)}
+:root.dark #aiChatForm textarea{background:var(--paper);color:var(--ink);border-color:#465675}
+:root.dark .ai-chat-head button{background:var(--paper);color:var(--ink);border-color:var(--line)}
+@media(max-width:700px){
+ #main:has(.ai-messenger){padding:0;min-height:calc(100vh - 150px)}
+ .ai-messenger{min-height:calc(100vh - 150px);border-left:0;border-right:0;border-radius:0}
+ .ai-chat-head{padding:10px 12px}
+ #aiMessages{padding:14px 10px}
+ .ai-line{max-width:95%}
+ #aiChatForm{padding:9px}
+}
+
+/* AI chat: pasek pisania zawsze widoczny, przewija się tylko historia */
+#app .book{height:calc(100dvh - 100px);min-height:0;overflow:hidden}
+#app main{flex:1;min-height:0;overflow:hidden}
+#main:has(.ai-messenger){height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ai-messenger{height:100%;min-height:0;flex:1;overflow:hidden}
+#aiMessages{flex:1;min-height:0;overscroll-behavior:contain}
+#aiChatForm{position:relative;flex:0 0 auto;bottom:auto;z-index:3}
+@media(max-width:700px){
+ #app .book{height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
+ #app main{min-height:0;overflow:hidden}
+ #main:has(.ai-messenger){height:100%;min-height:0}
+ .ai-messenger{height:100%;min-height:0}
+ #aiChatForm{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+}
+
+/* FIX: poprawne dopasowanie czatu do wysokości ekranu */
+#app{height:100vh;height:100dvh;min-height:0}
+#app.wrap{min-height:0;height:100vh;height:100dvh}
+#app .book{height:100%;min-height:0;max-height:100%;overflow:hidden}
+#app header.top,#app nav#nav{flex:0 0 auto}
+#app main#main{flex:1 1 0;min-height:0;height:auto;overflow:hidden;padding-top:10px;padding-bottom:10px}
+#main:has(.ai-messenger){display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.ai-messenger{display:flex;flex:1 1 0;height:100%;min-height:0;max-height:100%;overflow:hidden}
+#aiMessages{flex:1 1 0;min-height:0;height:auto;overflow-y:auto}
+#aiChatForm{position:relative;flex:0 0 auto;bottom:auto;margin:0}
+@media(max-width:700px){
+ #app.wrap{height:100vh;height:100dvh}
+ #app .book{height:100%;min-height:0}
+ #app main#main{padding:8px 8px 8px 24px}
+ #main:has(.ai-messenger){height:100%;min-height:0}
+ .ai-messenger{height:100%;min-height:0}
+ #aiMessages{min-height:0}
+ #aiChatForm{padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+
+/* FIX 2: pole wiadomości przyklejone nad dolnym menu EduKota */
+#main:has(.ai-messenger){transform:none!important;animation:none!important}
+#aiChatForm{
+ position:fixed!important;
+ left:0;right:0;
+ bottom:calc(76px + env(safe-area-inset-bottom))!important;
+ z-index:29!important;
+ width:100%;
+ margin:0!important;
+ box-shadow:0 -3px 10px rgba(0,0,0,.08);
+}
+#aiMessages{padding-bottom:100px!important}
+@media(max-width:700px){
+ #aiChatForm{
+  left:0;right:0;
+  bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  padding:8px 10px!important;
+ }
+ #aiChatForm textarea{min-height:44px}
+ #aiMessages{padding-bottom:105px!important}
+}
+
+/* Szybkie generowanie materiałów w stylu EduKota */
+.ai-tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.ai-tool{border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:8px 11px;font:16px 'Patrick Hand',cursive;cursor:pointer;box-shadow:2px 2px 0 #0000000b}
+.ai-tool:active{transform:translateY(1px);box-shadow:none}
+.ai-tool:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:700px){.ai-tools{gap:6px;padding:8px;}.ai-tool{font-size:14px;padding:7px 9px}}
+
+/* MOBILE SCROLL FIX — zwykłe zakładki przewijają całą stronę.
+   Widok AI zachowuje osobne przewijanie historii czatu. */
+@media (max-width: 700px) {
+  html, body {
+    min-height: 100%;
+    height: auto;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) .book {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #app.wrap:not(:has(.ai-messenger)) main#main {
+    flex: 1 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    touch-action: pan-y;
+  }
+
+  /* AI: nie ruszamy układu czatu — przewija się lista wiadomości. */
+  #app.wrap:has(.ai-messenger) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+</style>
+<script>
+  // Przywróć wybrany motyw przed wyświetleniem strony.
+  try {
+    document.documentElement.classList.toggle('dark', localStorage.getItem('kotyTheme') === 'dark');
+  } catch {}
+</script>
+</head>
+<body>
+<div id="maintenanceScreen" class="maintenance-screen hidden" role="alert" aria-live="assertive">
+  <div class="maintenance-box"><div class="icon">🛠️</div><h2>Przerwa techniczna</h2><p id="maintenanceText">Przepraszamy, naprawiamy błędy. Aplikacja może chwilowo nie działać.</p><p>Spróbuj ponownie za chwilę. 🐾</p></div>
+</div>
+
+<!-- Ekran PIN -->
+<div id="lock">
+  <div class="lockbox" id="lockbox">
+    <div class="cat">🐱</div>
+    <h1 id="lockTitle">Dziennik</h1>
+    <p id="lockMsg"></p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+    <button class="btn primary hidden" id="passkeyLogin" type="button" style="margin-top:12px;width:100%">🔑 Zaloguj za pomocą Passkey</button>
+    <button class="linkbtn" id="forgot">Nie pamiętam PIN-u</button>
+  </div>
+</div>
+
+<!-- Aplikacja -->
+<div class="wrap hidden" id="app">
+  <div class="book">
+    <header class="top">
+      <div class="logo">🐾</div>
+      <div>
+        <h1 id="schoolName">EduKot</h1>
+        <small id="className">Panel nauczyciela · Nauka z pazurem!</small>
+      </div>
+      <div class="sp"></div>
+      <span id="syncStatus" style="font-size:15px;opacity:.9"></span>
+      <button class="btn" id="lockBtn">🔒 Zablokuj</button>
+    </header>
+    <nav id="nav"></nav>
+    <main id="main"></main>
+  </div>
+</div>
+
+<dialog id="dlg"><form id="mf"><div id="dlgBody"></div></form></dialog>
+
+<script>
+/* ============ Dane ============ */
+const KEY='dziennik-kotow-v1';
+const SYNC_KEY='dziennik-kotow-sync';
+const LOCAL_PIN_KEY='edukot-teacher-pin-hash';
+const DEFAULT_LOCAL_PIN_HASH='5168ac4f6812c10d2074fd6e0d6048d8e1f1a123bb2f1fa5f691a04a9935c821'; // PIN aplikacji 0000
+let localPinHash=localStorage.getItem(LOCAL_PIN_KEY)||DEFAULT_LOCAL_PIN_HASH;
+const SUBJECTS=['Mruczenie','Łowienie myszek','Drzemka','Mycie łapek','Plastyka (drapanie)','Zabawa kłębkiem','Śpiew (miauczenie)','Zachowanie'];
+const EMOJIS=['🐱','😺','😸','😻','🐈','🐈‍⬛','😼','🦁','🐯','🐾'];
+const ATT={'':['—','nie wpisano'],o:['+','obecny'],nb:['nb','nieobecny'],sp:['sp','spóźniony'],u:['u','usprawiedl.']};
+const ATT_ORDER=['','o','nb','sp','u'];
+
+const DEFAULT_PIN_HASH='5168ac4f6812c10d2074fd6e0d6048d8e1f1a123bb2f1fa5f691a04a9935c821'; // domyślny PIN 0000
+let db=load();
+function fresh(){return{pinHash:DEFAULT_PIN_HASH,updatedAt:0,school:'EduKot 2.0',klass:'Grupa Mruczków',kids:[],attendance:{},lessons:[],tests:[],timetable:[]}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));const r=d?Object.assign(fresh(),d):fresh();if(!r.pinHash)r.pinHash=DEFAULT_PIN_HASH;r.tests=r.tests||[];r.timetable=r.timetable||[];if(d&&!r.updatedAt)r.updatedAt=Date.now();return r}catch{return fresh()}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Nie udało się zapisać danych w przeglądarce.')}}
+function save(){db.updatedAt=Date.now();persist();schedulePush()}
+
+/* ============ Helpery ============ */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(iso){if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'short'})}
+function avg(k){if(!k.grades.length)return null;return k.grades.reduce((a,g)=>a+g.value,0)/k.grades.length}
+function gradeLabel(g){return String(g.value)+(g.modifier||'')}
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kot:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return'x'+btoa(s)}}
+
+/* ============ PIN ============ */
+let pinBuf='',pinStep='enter',pinFirst='';
+function pinMode(){pinStep=localPinHash?'enter':'set1';pinBuf='';pinFirst='';drawPin()}
+function drawPin(){
+  const t={enter:['Dziennik','Wpisz PIN, żeby wejść'],set1:['Witaj! 🐱','Ustaw PIN (4 cyfry)'],set2:['Jeszcze raz','Powtórz PIN']}[pinStep];
+  $('#lockTitle').textContent=t[0];$('#lockMsg').textContent=t[1];
+  [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length));
+  $('#forgot').classList.toggle('hidden',!localPinHash);
+}
+$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('');
+$('#pad').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const paw=document.createElement('span');
+  paw.className='paw-pop';
+  paw.textContent='🐾';
+  b.appendChild(paw);
+  paw.addEventListener('animationend',()=>paw.remove(),{once:true});
+  key(b.dataset.k);
+});
+document.addEventListener('keydown',e=>{
+  if($('#lock').classList.contains('hidden'))return;
+  if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');
+});
+async function key(k){
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);return drawPin()}
+  if(k==='OK')return;
+  if(pinBuf.length>=4)return;
+  pinBuf+=k;drawPin();
+  if(pinBuf.length<4)return;
+  const h=await hash(pinBuf);
+  if(pinStep==='enter'){
+    if(h===localPinHash)return unlock();
+    $('#lockbox').classList.remove('shake');void $('#lockbox').offsetWidth;$('#lockbox').classList.add('shake');
+    pinBuf='';$('#lockMsg').textContent='Zły PIN, spróbuj jeszcze raz';
+    setTimeout(drawPin,50);setTimeout(()=>{$('#lockMsg').textContent='Wpisz PIN, żeby wejść'},1500);
+  }else if(pinStep==='set1'){
+    pinFirst=pinBuf;pinBuf='';pinStep='set2';drawPin();
+  }else{
+    if(pinBuf===pinFirst){localPinHash=h;localStorage.setItem(LOCAL_PIN_KEY,h);unlock()}
+    else{pinBuf='';pinFirst='';pinStep='set1';drawPin();$('#lockMsg').textContent='PIN-y się różniły, ustaw jeszcze raz'}
+  }
+}
+function unlock(){pinBuf='';$('#lock').classList.add('hidden');$('#app').classList.remove('hidden');render();syncNow()}
+async function passkeyRequest(action,body={},pin=''){
+  const response=await fetch('/api/passkey'+(action==='status'?'?action=status':''),{
+    method:action==='status'?'GET':'POST',
+    headers:{'Content-Type':'application/json',...(pin?{'x-teacher-pin':pin}:{})},
+    body:action==='status'?undefined:JSON.stringify({action,...body})
+  });
+  const data=await response.json().catch(()=>({error:'Nieprawidłowa odpowiedź serwera'}));
+  if(!response.ok)throw new Error(data.error||'Błąd Passkey');
+  return data;
+}
+async function refreshPasskeyButton(){
+  try{
+    const state=await passkeyRequest('status');
+    localStorage.setItem('edukot-passkey-enabled',state.registered?'1':'0');
+    $('#passkeyLogin').classList.toggle('hidden',!state.registered);
+  }catch{
+    $('#passkeyLogin').classList.toggle('hidden',localStorage.getItem('edukot-passkey-enabled')!=='1');
+  }
+}
+async function addPasskey(){
+  try{
+    const {startRegistration}=await import('https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13.3.0/+esm');
+    const setup=await passkeyRequest('register-options');
+    const response=await startRegistration({optionsJSON:setup.options});
+    await passkeyRequest('register-verify',{flowId:setup.flowId,response});
+    alert('Passkey dodany! Teraz możesz logować się biometrią lub blokadą ekranu urządzenia. 🔑');
+    await refreshPasskeyButton();
+    render();
+  }catch(error){alert('Nie udało się dodać Passkey: '+(error.message||'spróbuj ponownie'))}
+}
+async function loginWithPasskey(){
+  try{
+    const {startAuthentication}=await import('https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13.3.0/+esm');
+    const setup=await passkeyRequest('login-options');
+    const response=await startAuthentication({optionsJSON:setup.options});
+    await passkeyRequest('login-verify',{flowId:setup.flowId,response});
+    unlock();
+  }catch(error){alert('Logowanie Passkey nie powiodło się: '+(error.message||'spróbuj ponownie'))}
+}
+async function removePasskey(){
+  if(!confirm('Usunąć wszystkie zapisane Passkey dla nauczyciela?'))return;
+  const pin=prompt('Wpisz PIN nauczyciela, aby potwierdzić usunięcie:');
+  if(!pin)return;
+  try{await passkeyRequest('remove',{},pin);await refreshPasskeyButton();alert('Passkey usunięty.');render()}
+  catch(error){alert('Nie udało się usunąć Passkey: '+error.message)}
+}
+$('#passkeyLogin').addEventListener('click',loginWithPasskey);
+function lockNow(){if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1'){unlock();return}$('#app').classList.add('hidden');$('#lock').classList.remove('hidden');pinMode()}
+$('#lockBtn').onclick=lockNow;
+$('#forgot').onclick=()=>{
+  if(confirm('Reset PIN-u usunie WSZYSTKIE dane z tego urządzenia (oceny, obecności, uwagi) i odłączy synchronizację. Na pewno?')){
+    localStorage.removeItem(KEY);localStorage.removeItem(SYNC_KEY);localStorage.removeItem(LOCAL_PIN_KEY);localPinHash=DEFAULT_LOCAL_PIN_HASH;db=fresh();setStatus('💾 tylko w tej przeglądarce');const savedTheme=localStorage.getItem('kotyTheme')||'light';
+document.documentElement.classList.toggle('dark',savedTheme==='dark');
+
+pinMode();
+  }
+};
+
+/* ============ Nawigacja ============ */
+const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['ai','🤖 AI Nauczyciel']];
+let tab='oceny',attDate=today(),remarkKid='';
+const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['ai','🤖','AI']];
+function isMoreTabActive(){return window.matchMedia('(max-width:700px)').matches&&!MOBILE_TABS.slice(0,4).some(([id])=>id===tab)}
+function drawNav(){
+  const small=window.matchMedia('(max-width:700px)').matches;
+  $('#nav').innerHTML=(small?MOBILE_TABS.slice(0,4).map(([id,icon,label])=>`<button data-tab="${id}" aria-label="${label}"><span>${icon}</span><span>${label}</span></button>`).join('')+`<button data-tab="more" aria-label="Więcej"><span>•••</span><span>Więcej</span></button>`:TABS.map(([id,l])=>{const parts=l.match(/^(\S+)\s+(.+)$/);return `<button data-tab="${id}"><span>${parts?parts[1]:''}</span><span>${parts?parts[2]:l}</span></button>`}).join(''));
+  [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab||(b.dataset.tab==='more'&&isMoreTabActive())));
+}
+drawNav();
+window.addEventListener('resize',drawNav);
+$('#nav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab==='more'){
+    const choices=MOBILE_TABS.slice(4);
+    const menu=document.createElement('div');menu.className='mobile-more';
+    menu.innerHTML=choices.map(([id,icon,label])=>`<button data-tab="${id}">${icon} ${label}</button>`).join('');
+    Object.assign(menu.style,{position:'fixed',bottom:'calc(88px + env(safe-area-inset-bottom))',right:'14px',zIndex:40,background:'var(--soft)',border:'1px solid var(--line)',borderRadius:'18px',padding:'8px',boxShadow:'0 5px 24px #0003',display:'grid',gap:'4px'});
+    menu.querySelectorAll('button').forEach(x=>{x.style.cssText='border:0;border-radius:12px;padding:10px 18px;background:transparent;color:var(--ink);text-align:left;font:inherit';x.addEventListener('click',()=>{tab=x.dataset.tab;menu.remove();render()})});
+    document.querySelector('.mobile-more')?.remove();document.body.append(menu);return;
+  }
+  tab=b.dataset.tab;document.querySelector('.mobile-more')?.remove();render();
+});
+
+async function updateSyncCodeId(){
+  const el=$('#syncCodeId');if(!el)return;
+  const code=(localStorage.getItem(SYNC_KEY)||'').trim();
+  if(!code){el.textContent='ID synchronizacji: brak połączenia';return}
+  try{
+    const bytes=new TextEncoder().encode('dziennik-kotow:'+code);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    const hex=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    el.textContent='ID synchronizacji: '+hex.slice(0,12)+'…';
+  }catch{el.textContent='ID synchronizacji niedostępne'}
+}
+function render(){
+  if($('#schoolName'))$('#schoolName').textContent=db.school||'EduKot';if($('#className'))$('#className').textContent=db.klass;
+  document.title='EduKot – Panel nauczyciela';
+  [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  const main=$('#main');
+  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,ai:vAI}[tab]();
+  main.classList.remove('ios-enter');
+  void main.offsetWidth;
+  main.classList.add('ios-enter');
+  if(tab==='ustawienia'){updateSyncCodeId();
+    const input=$('#syncCode'),show=$('#toggleSyncCode'),copy=$('#copySyncCode');
+    if(show)show.onclick=()=>{input.type=input.type==='password'?'text':'password';show.textContent=input.type==='password'?'👁️ Pokaż kod':'🙈 Ukryj kod'};
+    if(copy)copy.onclick=async()=>{const value=input.value.trim();if(!value){alert('Brak kodu synchronizacji do skopiowania.');return}try{await navigator.clipboard.writeText(value);copy.textContent='✅ Skopiowano!';setTimeout(()=>copy.textContent='📋 Kopiuj kod',1600)}catch{input.type='text';input.focus();input.select();alert('Nie udało się skopiować automatycznie. Kod został zaznaczony — skopiuj go ręcznie.')}};
+  }
+  const active=$('#nav').querySelector('button.active');
+  if(active){active.classList.remove('ios-replay');void active.offsetWidth;active.classList.add('ios-replay')}
+}
+const noKids=()=>`<div class="empty">Nie ma jeszcze żadnych kotków 🐾<br><br><button class="btn primary" data-act="goklasa">Dodaj pierwszego kotka</button></div>`;
+
+/* ============ AI Nauczyciel ============ */
+let aiMessages=[];
+function vAI(){
+  const messages=aiMessages.map(m=>`<div class="ai-line ${m.role==='user'?'user':'assistant'}">${m.role==='assistant'?'<span class="ai-mini-avatar">🐱</span>':''}<div class="ai-bubble">${esc(m.content)}</div></div>`).join('');
+  return `<section class="ai-messenger">
+    <div class="ai-chat-head">
+      <div class="ai-avatar">🐱</div>
+      <div><h2>EduKot AI</h2><small>● Asystent nauczyciela</small></div>
+      <div class="spacer"></div>
+      <button type="button" id="aiClear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">🗑️</button>
+    </div>
+    <div class="ai-tools" aria-label="Generuj materiały">
+      <button type="button" class="ai-tool" data-prompt="Przygotuj kartę pracy. Najpierw zapytaj mnie o temat i poziom klasy, jeśli ich nie podałem. Dodaj różnorodne zadania i miejsce na odpowiedzi.">📄 Karta pracy</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj sprawdzian. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Dodaj pytania, punktację i klucz odpowiedzi na końcu.">📝 Sprawdzian</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj quiz z pytaniami ABCD. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Na końcu dodaj klucz odpowiedzi.">🎮 Quiz</button>
+      <button type="button" class="ai-tool" data-prompt="Przygotuj scenariusz lekcji. Jeśli brakuje tematu lub poziomu klasy, najpierw o nie zapytaj. Uwzględnij cele, materiały, przebieg i podsumowanie.">📚 Scenariusz</button>
+      <button type="button" class="ai-tool" data-prompt="Wymyśl kreatywne pomysły na zajęcia. Najpierw zapytaj o temat i poziom klasy, jeśli ich nie podałem.">💡 Pomysły na zajęcia</button>
+    </div>
+    <section id="aiMessages" aria-live="polite">${messages||'<div class="ai-welcome"><strong>Cześć! 🐾</strong>Jestem EduKot AI. Wybierz materiał do przygotowania albo napisz wiadomość!</div>'}</section>
+    <form id="aiChatForm">
+      <textarea id="aiQuestion" name="question" rows="1" maxlength="4000" placeholder="Napisz wiadomość..." required></textarea>
+      <button type="submit" id="aiSend" aria-label="Wyślij wiadomość">➤</button>
+      <span class="hidden" id="aiStatus" aria-live="polite"></span>
+    </form>
+  </section>`;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#aiClear')){aiMessages=[];render();return}
+  const tool=e.target.closest('.ai-tool');
+  if(tool){
+    const input=$('#aiQuestion');
+    if(input){input.value=tool.dataset.prompt||'';input.focus();$('#aiChatForm')?.requestSubmit()}
+  }
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='aiChatForm')return;
+  e.preventDefault();
+  const input=$('#aiQuestion');
+  const question=(input.value||'').trim();if(!question)return;
+  aiMessages.push({role:'user',content:question});
+  render();
+  const send=$('#aiSend'),state=$('#aiStatus');
+  send.disabled=true;send.textContent='…';state.textContent='EduKot pisze…';
+  try{
+    const response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiMessages.slice(-20)})});
+    const data=await response.json().catch(()=>({error:'Serwer zwrócił nieprawidłową odpowiedź.'}));
+    if(!response.ok)throw new Error(data.error||'Nie udało się uzyskać odpowiedzi.');
+    aiMessages.push({role:'assistant',content:data.reply});
+  }catch(error){
+    aiMessages.push({role:'assistant',content:'Nie udało się połączyć z AI: '+error.message});
+  }
+  render();
+  const chat=$('#aiMessages');if(chat)chat.scrollTop=chat.scrollHeight;
+});
+/* ============ Widoki ============ */
+function vOceny(){
+  if(!db.kids.length)return'<h2>Oceny</h2>'+noKids();
+  return'<h2>Oceny</h2>'+db.kids.map(k=>{
+    const a=avg(k);k.points=k.points||{plus:0,minus:0};
+    return`<div class="row"><div class="name">${k.emoji} ${esc(k.name)}</div>
+      <div class="chips">${k.grades.map(g=>`<button class="chip g${g.value}" title="${esc(g.subject)} · ${fmt(g.date)}${g.note?' · '+esc(g.note):''}" data-act="grade" data-kid="${k.id}" data-id="${g.id}">${gradeLabel(g)}</button>`).join('')||'<span class="note">brak ocen</span>'}</div>
+      <span class="avg">średnia: ${a==null?'—':a.toFixed(2).replace('.',',')}</span>
+      <button class="btn small" data-act="plus" data-kid="${k.id}">＋ (${k.points.plus})</button><button class="btn small danger" data-act="minus" data-kid="${k.id}">− (${k.points.minus})</button><button class="btn small" data-act="addgrade" data-kid="${k.id}">+ ocena</button></div>`;
+  }).join('')+'<p class="note">Kliknij ocenę, żeby zobaczyć szczegóły lub ją usunąć.</p>';
+}
+
+function vObecnosc(){
+  const day=db.attendance[attDate]||{};
+  let h=`<h2>Obecność</h2><div class="toolbar"><label style="margin:0">Dzień:</label><input type="date" id="attDate" value="${attDate}"><span class="note">Klikaj, żeby zmieniać: + → nb → sp → u</span></div>`;
+  if(!db.kids.length)return h+noKids();
+  h+=db.kids.map(k=>{
+    const s=day[k.id]||'';
+    const days=Object.values(db.attendance).map(d=>d[k.id]).filter(Boolean);
+    const pres=days.filter(x=>x==='o'||x==='sp').length;
+    const pct=days.length?Math.round(pres/days.length*100)+'%':'—';
+    return`<div class="row"><div class="name">${k.emoji} ${esc(k.name)}</div><div class="grow"></div>
+      <span class="note">frekwencja: ${pct}</span>
+      <button class="att ${s}" data-act="att" data-kid="${k.id}">${ATT[s][0]} <small>${ATT[s][1]}</small></button></div>`;
+  }).join('');
+  return h;
+}
+
+function vTematy(){
+  const list=[...db.lessons].sort((a,b)=>b.date.localeCompare(a.date));
+  return`<h2>Tematy zajęć</h2>
+  <form id="lessonForm" class="entry"><div class="grid2"><div><label>Data</label><input type="date" name="date" value="${today()}" required></div>
+  <div><label>Temat</label><input type="text" name="topic" placeholder="np. Jak ładnie mruczeć" required></div></div>
+  <label>Opis (opcjonalnie)</label><textarea name="desc" rows="2"></textarea>
+  <div class="dlgbtns"><button class="btn primary">Dodaj temat</button></div></form>`+
+  (list.length?list.map(l=>`<div class="entry"><div class="meta">${fmt(l.date)} <button class="btn small danger" data-act="dellesson" data-id="${l.id}" style="float:right">usuń</button></div><strong>${esc(l.topic)}</strong>${l.desc?`<div>${esc(l.desc)}</div>`:''}</div>`).join(''):'<div class="empty">Brak zapisanych tematów.</div>');
+}
+
+function vUwagi(){
+  if(!db.kids.length)return'<h2>Uwagi i pochwały</h2>'+noKids();
+  const all=[];db.kids.forEach(k=>(k.remarks||[]).forEach(r=>all.push({...r,kid:k})));
+  all.sort((a,b)=>b.date.localeCompare(a.date));
+  return`<h2>Uwagi i pochwały</h2><div class="toolbar"><button class="btn primary" data-act="addremark">+ Nowy wpis</button></div>`+
+  (all.length?all.map(r=>`<div class="entry"><div class="meta"><span class="tag ${r.type==='p'?'p':'u'}">${r.type==='p'?'⭐ pochwała':'⚠️ uwaga'}</span>${fmt(r.date)} · ${r.kid.emoji} ${esc(r.kid.name)}
+    <button class="btn small danger" data-act="delremark" data-kid="${r.kid.id}" data-id="${r.id}" style="float:right">usuń</button></div>${esc(r.text)}</div>`).join(''):'<div class="empty">Brak wpisów. Czas kogoś pochwalić 😸</div>');
+}
+
+function vKotki(){
+  return`<h2>Kotki 🐱</h2>
+  <div class="toolbar"><button class="btn primary" data-act="addkid">+ Dodaj kotka</button></div>
+  ${db.kids.map(k=>`<div class="row"><div class="name">${k.emoji} ${esc(k.name)}</div><div class="grow"></div>
+    <button class="btn small" data-act="editkid" data-kid="${k.id}">zmień</button>
+    <button class="btn small danger" data-act="delkid" data-kid="${k.id}">usuń</button></div>`).join('')||'<div class="empty">Dodaj pierwsze kotki do klasy.</div>'}`;
+}
+
+
+function vSprawdziany(){
+ const items=[...(db.tests||[])].sort((a,b)=>a.date.localeCompare(b.date));
+ return `<h2>Sprawdziany i kartkówki</h2><div class="toolbar"><button class="btn primary" data-act="addtest">＋ Dodaj kartkówkę / sprawdzian</button></div>`+
+ (items.length?items.map(t=>`<div class="entry"><div class="meta">${fmt(t.date)} · ${esc(t.kind)} <button class="btn small danger" data-act="deltest" data-id="${t.id}" style="float:right">usuń</button></div><strong>${esc(t.title)}</strong>${t.note?`<div>${esc(t.note)}</div>`:''}</div>`).join(''):'<div class="empty">Nie zaplanowano jeszcze sprawdzianów.</div>');
+}
+function vHistoria(){
+ const all=[];db.kids.forEach(k=>(k.grades||[]).forEach(g=>all.push({...g,kid:k})));
+ all.sort((a,b)=>b.date.localeCompare(a.date));
+ return `<h2>Historia ocen</h2>`+(all.length?all.map(g=>`<div class="entry"><div class="meta">${fmt(g.date)} · ${g.kid.emoji} ${esc(g.kid.name)}</div><strong>${esc(g.subject)}: ${gradeLabel(g)}</strong>${g.note?`<div>${esc(g.note)}</div>`:''}</div>`).join(''):'<div class="empty">Nie ma jeszcze ocen.</div>');
+}
+function vKody(){return `<h2>🔐 Kody dostępu rodziców</h2><p class="note">Wpisz PIN nauczyciela ustawiony na serwerze (zmienna <b>EDUKOT_TEACHER_PIN</b> w Vercel) – to inny PIN niż blokada aplikacji. Najpierw połącz dziennik kodem synchronizacji w Ustawieniach. Po utworzeniu kodu przekaż go rodzicowi.</p><label>PIN nauczyciela (serwer)</label><input type="password" id="teacherCodesPin" placeholder="PIN z Vercel" autocomplete="off"><div class="grid2"><div><label>Uczeń</label><select id="inviteKid">${db.kids.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')||'<option value="">Brak uczniów</option>'}</select></div><div><label>Kod dla rodzica</label><input id="newInviteCode" placeholder="np. KOTEK-4821" maxlength="40" autocomplete="off"></div></div><label style="display:flex;align-items:center;gap:8px;margin:12px 0;cursor:pointer"><input type="checkbox" id="inviteAutoApprove" style="width:auto"> Dostęp natychmiastowy (bez potwierdzenia nauczyciela)</label><p class="note" style="margin-top:0">Zaznaczone: rodzic po wpisaniu kodu od razu widzi dane dziecka. Odznaczone: prośba czeka na Twoją akceptację poniżej.</p><p><button class="btn primary" id="createInvite" type="button">Wygeneruj kod</button> <button class="btn" id="loadParentRequests" type="button">Odśwież prośby</button> <button class="btn" id="loadInvites" type="button">Lista kodów</button></p><div id="inviteStatus" class="entry">Tutaj pojawi się utworzony kod lub status.</div><h3 style="margin-top:18px">Oczekujące prośby rodziców</h3><div id="parentRequests" class="entry">Brak wczytanych próśb. Kliknij „Odśwież prośby”.</div><h3 style="margin-top:18px">Aktywne kody</h3><div id="inviteList" class="entry">Kliknij „Lista kodów”, aby zobaczyć wygenerowane kody.</div>`}
+async function teacherAccess(action,extra={}){const pin=$('#teacherCodesPin')?.value||'';if(!pin)throw Error('Wpisz PIN nauczyciela.');const isGet=['teacher-requests','teacher-list-invites'].includes(action);const r=await fetch('/api/parent'+(isGet?'?action='+action:''),{method:isGet?'GET':'POST',headers:{'Content-Type':'application/json','x-teacher-pin':pin},body:isGet?undefined:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||'Błąd API');return d}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='createInvite'){
+    try{
+      const code=$('#newInviteCode').value.trim()||('KOTEK-'+Math.random().toString(36).slice(2,7).toUpperCase());
+      const syncCode=localStorage.getItem(SYNC_KEY)||'';
+      if(!syncCode)throw Error('Najpierw połącz dziennik kodem synchronizacji w Ustawieniach.');
+      const kidId=$('#inviteKid').value;
+      if(!kidId)throw Error('Dodaj ucznia i wybierz go z listy.');
+      const autoApprove=!!$('#inviteAutoApprove')?.checked;
+      const d=await teacherAccess('teacher-create-code',{code,childId:kidId,syncCode,autoApprove});
+      $('#newInviteCode').value=d.code;
+      $('#inviteStatus').textContent='Kod utworzony: '+d.code+(d.childName?' dla '+d.childName:'')+(d.autoApprove?' · dostęp natychmiastowy':'. Przekaż go rodzicowi – prośba będzie wymagać akceptacji')+'.';
+      const listBtn=$('#loadInvites');if(listBtn)listBtn.click();
+    }catch(x){$('#inviteStatus').textContent=x.message}
+  }
+  if(e.target.id==='loadParentRequests'){
+    try{
+      const d=await teacherAccess('teacher-requests');
+      $('#parentRequests').innerHTML=d.requests.length?d.requests.map(q=>`<div class="entry"><b>${esc(q.parentName)}</b> · kod: ${esc(q.inviteCode)}${q.childName?` · uczeń: ${esc(q.childName)}`:''}${q.contact?`<div>Kontakt: ${esc(q.contact)}</div>`:''}<div>${new Date(q.createdAt).toLocaleString('pl-PL')}</div><button class="btn primary" data-parent-action="teacher-approve" data-request="${esc(q.id)}">Akceptuj</button> <button class="btn danger" data-parent-action="teacher-reject" data-request="${esc(q.id)}">Odrzuć</button></div>`).join(''):'Brak oczekujących próśb.';
+    }catch(x){$('#parentRequests').textContent=x.message}
+  }
+  if(e.target.id==='loadInvites'){
+    try{
+      const d=await teacherAccess('teacher-list-invites');
+      $('#inviteList').innerHTML=d.invites.length?d.invites.map(inv=>`<div class="entry"><b>${esc(inv.code)}</b> · ${esc(inv.childName||'uczeń')}${inv.active?' · <span style="color:var(--ok)">aktywny</span>':' · <span style="color:var(--bad)">wyłączony</span>'}${inv.autoApprove?' · <span style="color:var(--blue)">natychmiastowy</span>':' · z potwierdzeniem'}<div>${inv.createdAt?new Date(inv.createdAt).toLocaleString('pl-PL'):''}</div><button class="btn ${inv.active?'danger':'primary'}" data-toggle-invite="${esc(inv.code)}" data-active="${inv.active?'0':'1'}">${inv.active?'Wyłącz kod':'Włącz kod'}</button></div>`).join(''):'Brak wygenerowanych kodów.';
+    }catch(x){$('#inviteList').textContent=x.message}
+  }
+  const a=e.target.dataset?.parentAction;
+  if(a){
+    try{
+      await teacherAccess(a,{requestId:e.target.dataset.request});
+      e.target.closest('.entry').remove();
+      alert(a==='teacher-approve'?'Dostęp przyznany! Rodzic zobaczy dane dziecka.':'Prośba odrzucona.');
+    }catch(x){alert(x.message)}
+  }
+  const tog=e.target.dataset?.toggleInvite;
+  if(tog){
+    try{
+      const active=e.target.dataset.active==='1';
+      await teacherAccess('teacher-toggle-invite',{code:tog,active});
+      const listBtn=$('#loadInvites');if(listBtn)listBtn.click();
+    }catch(x){alert(x.message)}
+  }
+});
+function vUstawienia(){
+  const pinDisabled=localStorage.getItem('edukot-pin-disabled')==='1';
+  return`<h2>Ustawienia ⚙️</h2>
+  <h2 style="margin-top:22px">🔐 Blokada aplikacji</h2>
+  <p class="note">PIN można wyłączyć na tym urządzeniu. Pamiętaj, że bez PIN-u każdy, kto otworzy dziennik, będzie mógł zobaczyć jego zawartość.</p>
+  <div class="toolbar"><button class="btn ${pinDisabled?'primary':'danger'}" type="button" data-act="togglePinLock">${pinDisabled?'🔒 Włącz PIN':'🔓 Wyłącz PIN'}</button><span>${pinDisabled?'PIN wyłączony':'PIN włączony'}</span></div>
+  <h2 style="margin-top:22px">🔑 Passkey</h2>
+  <p class="note">Passkey pozwala logować się odciskiem palca, rozpoznawaniem twarzy lub blokadą ekranu urządzenia. PIN aplikacji nadal pozostaje dostępny jako zapasowa metoda.</p>
+  <div class="toolbar"><button class="btn primary" type="button" data-act="registerPasskey">➕ Dodaj Passkey</button><button class="btn danger" type="button" data-act="removePasskey">Usuń Passkey</button></div>
+  <h2 style="margin-top:22px">Informacje ℹ️</h2>
+
+  <h2 style="margin-top:22px">Szkoła</h2>
+  <div class="grid2"><div><label>Nazwa przedszkola</label><input type="text" id="setSchool" value="${esc(db.school)}"></div>
+  <div><label>Nazwa grupy</label><input type="text" id="setClass" value="${esc(db.klass)}"></div></div>
+  <h2 style="margin-top:22px">Wygląd 🌙</h2>
+  <div class="toolbar"><button class="btn" type="button" data-act="toggleTheme" id="themeToggle">${document.documentElement.classList.contains('dark')?'☀️ Włącz jasny motyw':'🌙 Włącz ciemny motyw'}</button></div>
+  <h2 style="margin-top:22px">Synchronizacja ☁️</h2>
+  <p class="note">Kod synchronizacji łączy urządzenia z tym samym dziennikiem. Wpisz ten sam kod na każdym urządzeniu — dodatkowy PIN synchronizacji nie jest już potrzebny. Wygrywa ostatnia zmiana, więc nie edytuj dziennika na dwóch urządzeniach naraz.</p>
+  <div class="toolbar"><input type="password" id="syncCode" placeholder="kod synchronizacji" autocomplete="off" style="max-width:240px" value="${esc(localStorage.getItem(SYNC_KEY)||'')}">
+  <button class="btn" type="button" id="toggleSyncCode">👁️ Pokaż kod</button><button class="btn" type="button" id="copySyncCode">📋 Kopiuj kod</button>
+  <button class="btn primary" data-act="synclink">${hasCode()?'Zapisz kod':'Połącz'}</button>
+  ${hasCode()?'<button class="btn" data-act="syncnow">Synchronizuj teraz</button><button class="btn danger" data-act="syncoff">Odłącz</button>':''}</div>
+  <div id="syncCodeId" class="note" style="margin-top:8px">ID synchronizacji: …</div>
+  <h2 style="margin-top:22px">Kopia zapasowa</h2>
+  <p class="note">Dane są tylko w tej przeglądarce. Jeśli wyczyścisz dane przeglądarki, znikną, więc od czasu do czasu pobierz kopię.</p>
+  <div class="toolbar"><button class="btn" data-act="export">⬇️ Pobierz kopię</button>
+  <button class="btn" data-act="import">⬆️ Wczytaj kopię</button>
+  <button class="btn" data-act="changepin">🔑 Zmień PIN</button>
+  <input type="file" id="importFile" accept="application/json" class="hidden"></div>`;
+}
+
+/* ============ Okno dialogowe ============ */
+function modal(title,body,onOk,okLabel='Zapisz'){
+  $('#dlgBody').innerHTML=`<h3>${title}</h3>${body}<div class="dlgbtns"><button type="button" class="btn" id="dlgCancel">Anuluj</button><button class="btn primary">${okLabel}</button></div>`;
+  $('#dlgCancel').onclick=()=>$('#dlg').close();
+  $('#mf').onsubmit=e=>{e.preventDefault();onOk(new FormData($('#mf')));$('#dlg').close()};
+  $('#dlg').showModal();
+}
+const emojiPicker=sel=>`<label>Buźka</label><div class="emojis">${EMOJIS.map(e=>`<label><input type="radio" name="emoji" value="${e}" ${e===sel?'checked':''}><span>${e}</span></label>`).join('')}</div>`;
+
+function kidModal(kid){
+  modal(kid?'Zmień kotka':'Nowy kotek',`<label>Imię</label><input type="text" name="name" required maxlength="30" value="${esc(kid?.name||'')}">${emojiPicker(kid?.emoji||'🐱')}`,fd=>{
+    const name=fd.get('name').trim();if(!name)return;
+    if(kid){kid.name=name;kid.emoji=fd.get('emoji')}
+    else db.kids.push({id:uid(),name,emoji:fd.get('emoji')||'🐱',grades:[],remarks:[]});
+    save();render();
+  });
+}
+
+/* ============ Akcje ============ */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,kid=db.kids.find(k=>k.id===b.dataset.kid);
+  if(act==='registerPasskey'){addPasskey();return;}
+   if(act==='removePasskey'){removePasskey();return;}
+   if(act==='togglePinLock'){const disabled=localStorage.getItem('edukot-pin-disabled')==='1';if(disabled){localStorage.setItem('edukot-pin-disabled','0');alert('PIN włączony.');}else if(confirm('Wyłączyć PIN? Każdy, kto otworzy aplikację na tym urządzeniu, będzie mógł zobaczyć dziennik.')){localStorage.setItem('edukot-pin-disabled','1');alert('PIN wyłączony na tym urządzeniu.');}render();return;}
+  if(act==='toggleTheme'){
+    const dark=!document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark',dark);
+    localStorage.setItem('kotyTheme',dark?'dark':'light');
+    b.textContent=dark?'☀️ Włącz jasny motyw':'🌙 Włącz ciemny motyw';
+    return;
+  }
+  if(act==='goklasa'){tab='kotki';render()}
+  else if(act==='addkid')kidModal();
+  else if(act==='editkid')kidModal(kid);
+  else if(act==='delkid'){if(confirm(`Usunąć ${kid.name} razem z ocenami i uwagami?`)){db.kids=db.kids.filter(k=>k!==kid);Object.values(db.attendance).forEach(d=>delete d[kid.id]);save();render()}}
+  else if(act==='addgrade'){
+    modal(`Nowa ocena: ${esc(kid.name)}`,`
+      <label>Przedmiot</label><input type="text" name="subject" list="subjects" required value="${SUBJECTS[0]}"><datalist id="subjects">${SUBJECTS.map(s=>`<option value="${s}">`).join('')}</datalist>
+      <label>Ocena</label><select name="mark">${[6,5,4,3,2,1].flatMap(n=>[' +','','-'].map(m=>({n,m:m.trim()}))).filter(x=>!(x.n===6&&x.m==='+')&&!(x.n===1&&x.m==='-')).map(x=>`<option value="${x.n}${x.m}">${x.n}${x.m}</option>`).join('')}</select>
+      <label>Data</label><input type="date" name="date" value="${today()}" required>
+      <label>Komentarz (opcjonalnie)</label><input type="text" name="note" maxlength="80">`,fd=>{
+        const mark=fd.get('mark');const match=mark.match(/^([1-6])([+-]?)$/);kid.grades.push({id:uid(),subject:fd.get('subject').trim(),value:+match[1],modifier:match[2],date:fd.get('date'),note:fd.get('note').trim()});
+        save();render();
+      });
+  }
+  else if(act==='plus'||act==='minus'){
+    kid.points=kid.points||{plus:0,minus:0};const key=act==='plus'?'plus':'minus';kid.points[key]=(kid.points[key]||0)+1;
+    if(kid.points[key]>=3){const p=key==='plus';kid.grades.push({id:uid(),subject:'Aktywność',value:p?6:1,modifier:'',date:today(),note:p?'Automatycznie za 3 plusy':'Automatycznie za 3 minusy'});kid.points[key]=0;alert(p?'🎉 3 plusy! Dodano ocenę 6.':'Dodano ocenę 1 za 3 minusy.');}
+    save();render();
+  }
+  else if(act==='grade'){
+    const g=kid.grades.find(x=>x.id===b.dataset.id);
+    if(confirm(`${kid.name}\n${g.subject}: ${gradeLabel(g)}\n${fmt(g.date)}${g.note?'\n'+g.note:''}\n\nUsunąć tę ocenę?`)){kid.grades=kid.grades.filter(x=>x!==g);save();render()}
+  }
+  else if(act==='att'){
+    const day=db.attendance[attDate]=db.attendance[attDate]||{};
+    const next=ATT_ORDER[(ATT_ORDER.indexOf(day[kid.id]||'')+1)%ATT_ORDER.length];
+    if(next)day[kid.id]=next;else delete day[kid.id];
+    if(!Object.keys(day).length)delete db.attendance[attDate];
+    save();render();
+  }
+  else if(act==='dellesson'){if(confirm('Usunąć ten temat?')){db.lessons=db.lessons.filter(l=>l.id!==b.dataset.id);save();render()}}
+  else if(act==='addremark'){
+    modal('Nowy wpis',`<label>Kotek</label><select name="kid">${db.kids.map(k=>`<option value="${k.id}">${k.emoji} ${esc(k.name)}</option>`).join('')}</select>
+      <label>Rodzaj</label><select name="type"><option value="p">⭐ Pochwała</option><option value="u">⚠️ Uwaga</option></select>
+      <label>Treść</label><textarea name="text" rows="3" required></textarea>
+      <label>Data</label><input type="date" name="date" value="${today()}" required>`,fd=>{
+        const k=db.kids.find(x=>x.id===fd.get('kid'));k.remarks=k.remarks||[];
+        k.remarks.push({id:uid(),type:fd.get('type'),text:fd.get('text').trim(),date:fd.get('date')});save();render();
+      });
+  }
+  else if(act==='delremark'){if(confirm('Usunąć ten wpis?')){kid.remarks=kid.remarks.filter(r=>r.id!==b.dataset.id);save();render()}}
+  else if(act==='addtest'){
+    modal('Nowa kartkówka / sprawdzian',`<label>Rodzaj</label><select name="kind"><option>Kartkówka</option><option>Sprawdzian</option></select><label>Tytuł / zakres</label><input name="title" required maxlength="100"><label>Data</label><input name="date" type="date" value="${today()}" required><label>Informacja (opcjonalnie)</label><textarea name="note" rows="2"></textarea>`,fd=>{db.tests.push({id:uid(),kind:fd.get('kind'),title:fd.get('title').trim(),date:fd.get('date'),note:fd.get('note').trim()});save();render()});
+  }
+  else if(act==='deltest'){if(confirm('Usunąć ten termin?')){db.tests=db.tests.filter(x=>x.id!==b.dataset.id);save();render()}}
+  else if(act==='synclink')linkSync();
+  else if(act==='syncnow')syncNow().then(ok=>{if(!ok)alert('Nie udało się zsynchronizować: '+(lastErr||'sprawdź połączenie'))});
+  else if(act==='syncoff'){localStorage.removeItem(SYNC_KEY);setStatus('💾 tylko w tej przeglądarce');render()}
+  else if(act==='export'){
+    const a=document.createElement('a');
+    const copy={...db,pinHash:null};
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}));
+    a.download=`dziennik-kotow-${today()}.json`;a.click();URL.revokeObjectURL(a.href);
+  }
+  else if(act==='import'){$('#importFile').click()}
+  else if(act==='changepin'){
+    if(confirm('Zmienić PIN aplikacji? Dane i kod synchronizacji zostaną zachowane.')){localStorage.removeItem(LOCAL_PIN_KEY);localPinHash='';lockNow()}
+  }
+});
+
+document.addEventListener('change',e=>{
+  if(e.target.id==='attDate'){attDate=e.target.value||today();render()}
+  else if(e.target.id==='setSchool'){db.school=e.target.value.trim()||'Przedszkole Kotów';save();render()}
+  else if(e.target.id==='setClass'){db.klass=e.target.value.trim()||'Grupa';save();render()}
+  else if(e.target.id==='importFile'){
+    const f=e.target.files[0];if(!f)return;
+    f.text().then(t=>{
+      try{
+        const d=JSON.parse(t);if(!Array.isArray(d.kids))throw 0;
+        if(!confirm('Wczytanie kopii zastąpi obecne dane. Kontynuować?'))return;
+        const pin=db.pinHash;db=Object.assign(fresh(),d,{pinHash:pin});save();render();
+      }catch{alert('To nie wygląda na plik kopii dziennika.')}
+    });
+    e.target.value='';
+  }
+});
+
+document.addEventListener('submit',e=>{
+  if(e.target.id==='lessonForm'){
+    e.preventDefault();const fd=new FormData(e.target);
+    db.lessons.push({id:uid(),date:fd.get('date'),topic:fd.get('topic').trim(),desc:(fd.get('desc')||'').trim()});
+    save();render();
+  }
+});
+
+/* ============ Synchronizacja ============ */
+const hasCode=()=>!!localStorage.getItem(SYNC_KEY);
+let pushTimer=null,syncing=false,again=false,lastErr='';
+function setStatus(t){const s=$('#syncStatus');if(s)s.textContent=t}
+async function api(method,body){
+  const r=await fetch('/api/sync',{method,cache:'no-store',headers:{'Content-Type':'application/json','x-sync-code':localStorage.getItem(SYNC_KEY)||''},body:body?JSON.stringify(body):undefined});
+  if(r.status===401||r.status===403){let m='Nieprawidłowy kod synchronizacji';try{m=(await r.json()).error||m}catch{}const e=new Error(m);e.auth=true;throw e}
+  if(!r.ok){let m='';try{m=(await r.json()).error}catch{}throw new Error(m||('HTTP '+r.status))}
+  return r.json();
+}
+const busy=()=>$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement&&document.activeElement.tagName);
+function schedulePush(){if(!hasCode())return;setStatus('⏳ zapisuję…');clearTimeout(pushTimer);pushTimer=setTimeout(syncNow,1000)}
+async function syncNow(){
+  if(!hasCode())return false;
+  if(syncing){again=true;return false}
+  syncing=true;lastErr='';let ok=false;
+  try{
+    const r=(await api('GET')).data;
+    const mine=db.updatedAt||0,theirs=(r&&r.updatedAt)||0;
+    if(theirs>mine){
+      if(busy())setStatus('☁️ nowsze dane wczytam za chwilę');
+      else{db=Object.assign(fresh(),r);persist();render();setStatus('☁️ zsynchronizowano')}
+    }else if(mine>theirs){
+      const payload={...db};
+      await api('PUT',payload);setStatus('☁️ zsynchronizowano');
+    }else setStatus('☁️ zsynchronizowano');
+    ok=true;
+  }catch(e){
+    lastErr=e.message||'błąd';
+    if(e.auth)localStorage.removeItem(SYNC_KEY);
+    setStatus(e.auth?'⚠️ kod nieaktywny':'⚠️ offline');
+  }finally{syncing=false;if(again){again=false;setTimeout(syncNow,300)}}
+  return ok;
+}
+async function linkSync(){
+  const v=($('#syncCode').value||'').trim();
+  if(!v)return alert('Wpisz kod synchronizacji.');
+  if(v.length<4)return alert('Kod synchronizacji musi mieć co najmniej 4 znaki.');
+  const previous=localStorage.getItem(SYNC_KEY)||'';
+  localStorage.setItem(SYNC_KEY,v);setStatus('⏳ sprawdzam kod…');
+  try{
+    const remote=(await api('GET')).data;
+    // Starsze wersje zapisywały hash PIN-u synchronizacji.
+    // Nie jest już używany — kod synchronizacji sam łączy urządzenia.
+    if(remote&&remote.pinHash){
+      delete remote.pinHash;
+    }
+    if(remote && (remote.updatedAt||0) > (db.updatedAt||0)){
+      db=Object.assign(fresh(),remote);
+      delete db.pinHash;
+      persist();
+    }else{
+      delete db.pinHash;
+      db.updatedAt=Date.now();
+      await api('PUT',db);
+    }
+    setStatus('☁️ połączono');
+    alert('Połączono! Na pozostałych urządzeniach wpisz ten sam kod synchronizacji — bez dodatkowego PIN-u.');
+    render();
+    syncNow();
+  }catch(e){
+    if(e.auth)localStorage.removeItem(SYNC_KEY);
+    else if(previous)localStorage.setItem(SYNC_KEY,previous);else localStorage.removeItem(SYNC_KEY);
+    lastErr=e.message||'błąd';
+    setStatus('⚠️ nie połączono');
+    alert('Nie udało się połączyć: '+lastErr);
+  }
+}
+setInterval(()=>{if(!document.hidden)syncNow()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',syncNow);
+setStatus(hasCode()?'☁️ łączę…':'💾 tylko w tej przeglądarce');
+
+pinMode();
+(async()=>{
+  await refreshPasskeyButton();
+  if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1')unlock();
+})();
+
+// Rejestracja PWA przy zwykłym uruchomieniu aplikacji (wymagana do instalacji na Androidzie).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      await registration.update();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) registration.update().catch(() => {});
+      });
+      window.addEventListener('online', () => registration.update().catch(() => {}));
+    } catch (error) {
+      console.warn('Nie udało się uruchomić PWA:', error);
+    }
+  });
+}
+
+async function checkMaintenance(){
+  try{
+    const r=await fetch('/api/maintenance',{cache:'no-store'});
+    if(!r.ok)return;
+    const state=await r.json();
+    document.querySelector('#maintenanceScreen').classList.toggle('hidden',!state.enabled);
+    if(state.message)document.querySelector('#maintenanceText').textContent=state.message;
+  }catch{}
+}
+checkMaintenance();
+setInterval(checkMaintenance,10000);
+
+</script>
+
+
+</body>
+</html>
