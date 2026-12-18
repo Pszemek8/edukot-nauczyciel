@@ -512,14 +512,14 @@ async function setupAuthenticator(){
   try{
     const setup=await authenticatorRequest('setup');
     const mod=await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');const QRCode=mod.default;
-    modal('Skonfiguruj Authenticator','<p>Zeskanuj kod QR w aplikacji Authenticator.</p><div style="text-align:center;margin:14px"><canvas id="authQr" style="max-width:100%"></canvas></div><p class="note">Możesz też wpisać ten klucz ręcznie:</p><input readonly value="'+setup.secret+'" style="width:100%;text-align:center"><label style="margin-top:12px">Kod 8-cyfrowy z aplikacji</label><input name="token" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code" placeholder="00000000">',async fd=>{
+    modal('Skonfiguruj Authenticator','<p>Zeskanuj kod QR w aplikacji Authenticator.</p><div style="text-align:center;margin:14px"><canvas id="authQr" style="max-width:100%"></canvas></div><p class="note">Możesz też wpisać ten klucz ręcznie:</p><input readonly value="'+setup.secret+'" style="width:100%;text-align:center"><label style="margin-top:12px">Kod 6-cyfrowy z aplikacji</label><input name="token" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000">',async fd=>{
       try{await authenticatorRequest('confirm-setup',{secret:setup.secret,token:String(fd.get('token')||'').trim()});alert('Authenticator został dodany!');await refreshAuthenticator();render();}
       catch(error){alert(error.message)}
     },'Potwierdź');
     await QRCode.toCanvas($('#authQr'),setup.uri,{width:220,margin:2});
   }catch(error){alert('Nie udało się skonfigurować Authenticatora: '+error.message)}
 }
-async function loginWithAuthenticator(){const token=prompt('Wpisz aktualny 8-cyfrowy kod z Authenticatora:');if(!token)return;try{await authenticatorRequest('verify',{token:token.trim()});unlock()}catch(error){alert(error.message)}}
+async function loginWithAuthenticator(){const token=prompt('Wpisz aktualny 6-cyfrowy kod z Authenticatora:');if(!token)return;try{await authenticatorRequest('verify',{token:token.trim()});unlock()}catch(error){alert(error.message)}}
 async function removeAuthenticator(){const token=prompt('Aby usunąć Authenticator, wpisz aktualny kod 6-cyfrowy:');if(!token)return;try{await authenticatorRequest('remove',{token:token.trim()});alert('Authenticator usunięty.');await refreshAuthenticator();render()}catch(error){alert(error.message)}}
 $('#authenticatorLogin').addEventListener('click',loginWithAuthenticator);
 async function passkeyRequest(action,body={},pin=''){
