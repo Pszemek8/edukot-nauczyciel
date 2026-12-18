@@ -1,7 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#2b4c9b"/>
-<path d="M116 214 104 92q-2-24 20-12l104 66q28-8 56 0l104-66q22-12 20 12l-12 122q28 42 28 94 0 122-168 122T88 308q0-52 28-94Z" fill="#fffdf5"/>
-<path d="M183 268q18-18 36 0M293 268q18-18 36 0" fill="none" stroke="#2b4c9b" stroke-width="16" stroke-linecap="round"/>
-<path d="M224 320q32 26 64 0" fill="none" stroke="#d9534f" stroke-width="15" stroke-linecap="round"/>
-<circle cx="256" cy="295" r="10" fill="#2b4c9b"/>
+<rect width="512" height="512" fill="#fff"/>
+<g fill="#000" font-family="Arial Black,Arial,sans-serif" font-weight="900" text-anchor="middle">
+ <text x="256" y="92" font-size="54" letter-spacing="-4">EduKot</text>
+ <text x="256" y="145" font-size="48">Dla</text>
+ <text x="256" y="197" font-size="48" letter-spacing="-2">Nauczyciela</text>
+</g>
+<g transform="translate(22 195)">
+ <path d="M153 20 C78 27 24 83 24 155 C24 222 72 271 130 271 C192 271 240 220 240 156 C240 109 217 67 183 43" fill="none" stroke="#b51d08" stroke-width="12" stroke-linecap="round"/>
+ <g fill="#b51d08">
+  <path d="M100 78 90 205 113 190 130 214 149 201 141 176 174 158 166 135 137 149 130 92Z"/>
+  <path d="M180 55 193 52 198 79 224 72 229 87 202 96 209 122 194 127 186 101 160 108 155 92 182 84Z"/>
+ </g>
+</g>
+<g transform="translate(300 225)">
+ <path d="M67 71 50 10 Q44 -9 29 8 L9 49 -24 42 Q-49 37 -42 62 L-22 91 Q-24 139 5 163 Q27 181 62 180 Q82 225 139 256 L190 285 190 93 Q154 52 113 43 L99 9 Q90 -15 76 8Z" fill="#000"/>
+ <ellipse cx="46" cy="126" rx="22" ry="25" fill="#ffd13d"/>
+ <ellipse cx="108" cy="99" rx="22" ry="25" fill="#ffd13d"/>
+ <ellipse cx="46" cy="126" rx="10" ry="13" fill="#000"/>
+ <ellipse cx="108" cy="99" rx="10" ry="13" fill="#000"/>
+ <path d="M1 168 -23 186 M13 177 -8 204 M27 181 12 211" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+</g>
 </svg>
