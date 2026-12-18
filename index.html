@@ -691,7 +691,7 @@ function vWiadomosci(){
  <h2>✉️ Wiadomości</h2>
  <p class="note">Prosta poczta między rodzicem a nauczycielem. Wpisz imiona, temat i treść.</p>
  <form id="messageSendForm">
- <div class="grid2"><div><label>Twoje imię</label><input name="from" maxlength="60" required placeholder="np. Anna"></div>
+ <div class="grid2"><div><label>Twoje imię</label><input name="from" maxlength="60" required placeholder="Ustaw imię w Ustawieniach"></div>
  <div><label>Do (imię odbiorcy)</label><input name="to" maxlength="60" required placeholder="np. Pani Kasia"></div></div>
  <label>Temat</label><input name="subject" maxlength="120" required placeholder="np. Pytanie o pracę domową">
  <label>Wiadomość</label><textarea name="message" rows="4" maxlength="5000" required placeholder="Napisz wiadomość..."></textarea>
@@ -703,9 +703,14 @@ function vWiadomosci(){
 }
 async function loadMessages(name){
  const box=$('#messageInbox');if(!box)return;box.innerHTML='<p class="note">⏳ Wczytuję…</p>';
- try{const data=await messageRequest('inbox',{name});box.innerHTML=data.messages.length?data.messages.map(m=>`<article class="entry"><div class="meta">${esc(m.from)} → ${esc(m.to)} · ${new Date(m.createdAt).toLocaleString('pl-PL')}</div><h3>${esc(m.subject)}</h3><p style="white-space:pre-wrap">${esc(m.message)}</p></article>`).join(''):'<p class="note">Brak wiadomości dla tego imienia.</p>'}
+ try{const data=await messageRequest('inbox',{name});box.innerHTML=data.messages.length?data.messages.map(m=>`<article class="entry"><div class="meta">${esc(m.from)} → ${esc(m.to)} · ${new Date(m.createdAt).toLocaleString('pl-PL')}</div><h3>${esc(m.subject)}</h3><p style="white-space:pre-wrap">${esc(m.message)}</p><button class="btn small danger" type="button" data-delete-message="${esc(m.id)}">Usuń wiadomość</button></article>`).join(''):'<p class="note">Brak wiadomości dla tego imienia.</p>'}
  catch(e){box.innerHTML='<p class="note">'+esc(e.message)+'</p>'}
 }
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-delete-message]');if(!btn)return;
+ if(!confirm('Usunąć tę wiadomość również z drugiej skrzynki?'))return;
+ try{await messageRequest('delete',{id:btn.dataset.deleteMessage});btn.closest('.entry')?.remove();}catch(err){alert(err.message)}
+});
 document.addEventListener('submit',async e=>{
  if(e.target.id==='messageSendForm'){
   e.preventDefault();const fd=new FormData(e.target),button=e.target.querySelector('button[type="submit"]');button.disabled=true;
