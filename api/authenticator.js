@@ -33,18 +33,18 @@ export default async function handler(req,res){
    if(saved)return send(res,409,{error:"Authenticator jest już skonfigurowany."});
    const secret=String(body.secret||"").toUpperCase();
    if(!/^[A-Z2-7]{32}$/.test(secret)||!valid(secret,body.token)){await badCode();return send(res,401,{error:"Kod nieprawidłowy. Sprawdź zegar telefonu i spróbuj ponownie."});}
-   await redis(["SET",key,encrypt(secret)]);
+   await redis(["SET",key,encrypt(secret)]);await redis(["DEL",attemptKey]);
    return send(res,200,{ok:true});
   }
   if(action==="verify"){
    if(!saved)return send(res,404,{error:"Authenticator nie jest skonfigurowany."});
    if(!valid(decrypt(saved),body.token)){await badCode();return send(res,401,{error:"Nieprawidłowy kod Authenticatora."});}
-   return send(res,200,{ok:true});
+   await redis(["DEL",attemptKey]);return send(res,200,{ok:true});
   }
   if(action==="remove"){
    if(!saved)return send(res,404,{error:"Authenticator nie jest skonfigurowany."});
-   if(!valid(decrypt(saved),body.token))return send(res,401,{error:"Nieprawidłowy kod Authenticatora."});
-   await redis(["DEL",key]);return send(res,200,{ok:true});
+   if(!valid(decrypt(saved),body.token)){await badCode();return send(res,401,{error:"Nieprawidłowy kod Authenticatora."});}
+   await redis(["DEL",key]);await redis(["DEL",attemptKey]);return send(res,200,{ok:true});
   }
   return send(res,404,{error:"Nieznana akcja Authenticatora."});
  }catch(e){return send(res,500,{error:e.message||"Błąd Authenticatora."})}
