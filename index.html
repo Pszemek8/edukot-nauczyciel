@@ -626,7 +626,7 @@ function render(){
   main.classList.remove('ios-enter');
   void main.offsetWidth;
   main.classList.add('ios-enter');
-  if(tab==='ustawienia'){updateSyncCodeId();
+  if(tab==='ustawienia'){updateSyncCodeId();refreshAuthenticator();
     const input=$('#syncCode'),show=$('#toggleSyncCode'),copy=$('#copySyncCode');
     if(show)show.onclick=()=>{input.type=input.type==='password'?'text':'password';show.textContent=input.type==='password'?'👁️ Pokaż kod':'🙈 Ukryj kod'};
     if(copy)copy.onclick=async()=>{const value=input.value.trim();if(!value){alert('Brak kodu synchronizacji do skopiowania.');return}try{await navigator.clipboard.writeText(value);copy.textContent='✅ Skopiowano!';setTimeout(()=>copy.textContent='📋 Kopiuj kod',1600)}catch{input.type='text';input.focus();input.select();alert('Nie udało się skopiować automatycznie. Kod został zaznaczony — skopiuj go ręcznie.')}};
