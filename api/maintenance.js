@@ -13,6 +13,6 @@ export default async function handler(req,res){
     if(!r.ok||j.error)return send(res,502,{enabled:false});
     if(!j.result)return send(res,200,{enabled:false,message:''});
     const state=JSON.parse(j.result);
-    return send(res,200,{enabled:!!state.enabled,message:String(state.message||'')});
+    return send(res,200,{enabled:!!state.enabled,emoji:String(state.emoji||'🛠️'),title:String(state.title||'Przerwa techniczna'),message:String(state.message||''),footer:String(state.footer||'Spróbuj ponownie za chwilę. 🐾')});
   }catch{return send(res,500,{enabled:false})}
 }
