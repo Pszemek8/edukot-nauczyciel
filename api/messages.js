@@ -12,7 +12,8 @@ export default async function handler(req,res){
  let body=req.body||{};if(typeof body==="string"){try{body=JSON.parse(body)}catch{return send(res,400,{error:"Nieprawidłowe dane."})}}
  const code=String(req.headers["x-sync-code"]||"").trim();
  if(code.length<4||code.length>100)return send(res,401,{error:"Połącz aplikację kodem synchronizacji."});
- const key="edukot:messages:"+createHash("sha256").update(code).digest("hex");
+ const const syncKey="dziennik-kotow:sync:"+createHash("sha256").update("dziennik-kotow:"+code).digest("hex");
+    key="edukot:messages:"+createHash("sha256").update(syncKey).digest("hex");
  try{
   const action=String(body.action||"");
   if(action==="send"){
