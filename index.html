@@ -609,7 +609,8 @@ async function removePasskey(){
 }
 $('#passkeyLogin').addEventListener('click',loginWithPasskey);
 function lockNow(){
-  if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1'){unlock();return}
+  // Wyłączenie PIN-u ma pierwszeństwo także wtedy, gdy Passkey jest skonfigurowany.
+  if(localStorage.getItem('edukot-pin-disabled')==='1'){unlock();return}
   $('#app').classList.add('hidden');
   $('#lock').classList.remove('hidden');
   pinMode();
