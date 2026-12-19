@@ -461,7 +461,13 @@ const KEY='dziennik-kotow-v1';
 const SYNC_KEY='dziennik-kotow-sync';
 const LOCAL_PIN_KEY='edukot-teacher-pin-hash';
 const DEFAULT_LOCAL_PIN_HASH='5168ac4f6812c10d2074fd6e0d6048d8e1f1a123bb2f1fa5f691a04a9935c821'; // PIN aplikacji 0000
-let localPinHash=localStorage.getItem(LOCAL_PIN_KEY)||DEFAULT_LOCAL_PIN_HASH;
+const hasExistingJournal=!!localStorage.getItem(KEY);
+let localPinHash=localStorage.getItem(LOCAL_PIN_KEY)||(hasExistingJournal?DEFAULT_LOCAL_PIN_HASH:'');
+// Na zupełnie nowym urządzeniu pierwsze uruchomienie nie wymaga PIN-u.
+// W starszych dziennikach zachowujemy dotychczasowy domyślny PIN 0000.
+if(!hasExistingJournal&&!localStorage.getItem(LOCAL_PIN_KEY)&&!localStorage.getItem('edukot-pin-disabled')){
+  localStorage.setItem('edukot-pin-disabled','1');
+}
 const SUBJECTS=['Mruczenie','Łowienie myszek','Drzemka','Mycie łapek','Plastyka (drapanie)','Zabawa kłębkiem','Śpiew (miauczenie)','Zachowanie'];
 const EMOJIS=['🐱','😺','😸','😻','🐈','🐈‍⬛','😼','🦁','🐯','🐾'];
 const ATT={'':['—','nie wpisano'],o:['+','obecny'],nb:['nb','nieobecny'],sp:['sp','spóźniony'],u:['u','usprawiedl.']};
@@ -602,7 +608,12 @@ async function removePasskey(){
   catch(error){alert('Nie udało się usunąć Passkey: '+error.message)}
 }
 $('#passkeyLogin').addEventListener('click',loginWithPasskey);
-function lockNow(){if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1'){unlock();return}$('#app').classList.add('hidden');$('#lock').classList.remove('hidden');pinMode()}
+function lockNow(){
+  if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1'){unlock();return}
+  $('#app').classList.add('hidden');
+  $('#lock').classList.remove('hidden');
+  pinMode();
+}
 $('#lockBtn').onclick=lockNow;
 $('#forgot').onclick=()=>{
   if(confirm('Reset PIN-u usunie WSZYSTKIE dane z tego urządzenia (oceny, obecności, uwagi) i odłączy synchronizację. Na pewno?')){
@@ -1002,7 +1013,23 @@ document.addEventListener('click',e=>{
   if(act==='setupAuthenticator'){setupAuthenticator();return;}
   if(act==='removeAuthenticator'){removeAuthenticator();return;}
    if(act==='removePasskey'){removePasskey();return;}
-   if(act==='togglePinLock'){const disabled=localStorage.getItem('edukot-pin-disabled')==='1';if(disabled){localStorage.setItem('edukot-pin-disabled','0');alert('PIN włączony.');}else if(confirm('Wyłączyć PIN? Każdy, kto otworzy aplikację na tym urządzeniu, będzie mógł zobaczyć dziennik.')){localStorage.setItem('edukot-pin-disabled','1');alert('PIN wyłączony na tym urządzeniu.');}render();return;}
+   if(act==='togglePinLock'){
+    const disabled=localStorage.getItem('edukot-pin-disabled')==='1';
+    if(disabled){
+      localStorage.setItem('edukot-pin-disabled','0');
+      alert('PIN włączony.');
+      render();
+      lockNow(); // od razu pokaż ekran PIN-u / konfiguracji PIN-u
+    }else if(confirm('Wyłączyć PIN? Każdy, kto otworzy aplikację na tym urządzeniu, będzie mógł zobaczyć dziennik.')){
+      localStorage.setItem('edukot-pin-disabled','1');
+      alert('PIN wyłączony na tym urządzeniu.');
+      render();
+      unlock(); // od razu zdejmij blokadę
+    }else{
+      render();
+    }
+    return;
+  }
   if(act==='toggleTheme'){
     const dark=!document.documentElement.classList.contains('dark');
     document.documentElement.classList.toggle('dark',dark);
@@ -1168,10 +1195,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()}
 window.addEventListener('online',syncNow);
 setStatus(hasCode()?'☁️ łączę…':'💾 tylko w tej przeglądarce');
 
-pinMode();
 (async()=>{
   await refreshPasskeyButton();
-  if(localStorage.getItem('edukot-pin-disabled')==='1'&&localStorage.getItem('edukot-passkey-enabled')!=='1')unlock();
+  lockNow(); // jeden, spójny punkt startowy — respektuje ustawienie PIN-u
 })();
 
 // Rejestracja PWA przy zwykłym uruchomieniu aplikacji (wymagana do instalacji na Androidzie).
