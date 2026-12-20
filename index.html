@@ -804,7 +804,27 @@ function vAI(){
     </div>
   </section>`;
 }
+async function generateTeacherSummary(){
+  const box=$('#teacherAiSummaryResult'),button=$('#teacherAiSummary');if(!box||!button)return;
+  if(!db.kids.length){box.innerHTML='<p class="note">Najpierw dodaj uczniów i dane do dziennika.</p>';return}
+  button.disabled=true;box.innerHTML='<p class="note">🐾 AI analizuje zbiorcze dane dziennika…</p>';
+  const grades=db.kids.flatMap(k=>k.grades||[]);
+  const bySubject={};grades.forEach(g=>{const key=String(g.subject||'Inny przedmiot');(bySubject[key]??=[]).push(Number(g.value)||0)});
+  const attendanceCounts={present:0,absent:0,late:0,excused:0};
+  Object.values(db.attendance||{}).forEach(day=>Object.values(day||{}).forEach(v=>{if(v==='o')attendanceCounts.present++;else if(v==='nb')attendanceCounts.absent++;else if(v==='sp')attendanceCounts.late++;else if(v==='u')attendanceCounts.excused++}));
+  const remarks={praise:0,notes:0};db.kids.forEach(k=>(k.remarks||[]).forEach(r=>{if(r.type==='p')remarks.praise++;else remarks.notes++}));
+  const date=today();
+  const summaryContext={date,className:db.klass||'Grupa',studentCount:db.kids.length,gradeCount:grades.length,gradeAverage:grades.length?Number((grades.reduce((s,g)=>s+(Number(g.value)||0),0)/grades.length).toFixed(2)):null,gradesBySubject:Object.fromEntries(Object.entries(bySubject).map(([subject,values])=>[subject,{count:values.length,average:Number((values.reduce((s,v)=>s+v,0)/values.length).toFixed(2))}])),attendanceCounts,remarksCounts:remarks,lessonTopics:(db.lessons||[]).slice(-20).map(l=>({date:l.date,topic:l.topic})),upcomingTests:(db.tests||[]).filter(t=>t.date>=date).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,10).map(t=>({date:t.date,type:t.kind,title:t.title}))};
+  try{
+    const response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'teacher_summary',summaryContext})});
+    const data=await response.json().catch(()=>({error:'Nieprawidłowa odpowiedź serwera.'}));
+    if(!response.ok)throw new Error(data.error||'Nie udało się wygenerować podsumowania.');
+    box.innerHTML='<div class="entry" style="white-space:normal">'+formatAIContent(data.reply)+'</div>';
+  }catch(error){box.innerHTML='<p class="note">❌ '+esc(error.message)+'</p>'}
+  finally{button.disabled=false}
+}
 document.addEventListener('click',e=>{
+  if(e.target.closest('#teacherAiSummary')){generateTeacherSummary();return}
   if(e.target.closest('#aiClear')){aiMessages=[];render();return}
   const tool=e.target.closest('.ai-tool');
   if(tool){
@@ -856,6 +876,7 @@ function vStart(){
     <section class="entry"><h2>⭐ Ostatnie uwagi i pochwały</h2>
       ${recent.length?recent.map(r=>`<div class="row"><div class="grow"><b>${r.type==='p'?'⭐ Pochwała':'⚠️ Uwaga'} · ${esc(r.kidEmoji||'🐱')} ${esc(r.kidName)}</b><div>${esc(r.text)}</div><div class="meta">${fmt(r.date)}</div></div></div>`).join(''):'<p class="note">Nie ma jeszcze uwag ani pochwał.</p>'}
     </section>
+    <section class="entry"><h2>🤖 Podsumowanie AI</h2><p class="note">AI przeanalizuje zbiorcze statystyki ocen, obecności, tematów i terminów. Bez imion uczniów i treści prywatnych uwag.</p><button class="btn primary" id="teacherAiSummary">✨ Podsumuj dziennik AI</button><div id="teacherAiSummaryResult" aria-live="polite" style="margin-top:12px"></div></section>
     <div class="toolbar"><button class="btn primary" data-tab-jump="oceny" type="button" onclick="tab='oceny';render()">📒 Przejdź do ocen</button><button class="btn" type="button" onclick="tab='obecnosc';render()">✅ Sprawdź obecność</button><button class="btn" type="button" onclick="tab='sprawdziany';render()">📝 Zaplanuj sprawdzian</button></div>`;
 }
 function vOceny(){
