@@ -626,9 +626,9 @@ pinMode();
 };
 
 /* ============ Nawigacja ============ */
-const TABS=[['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['wiadomosci','✉️ Wiadomości'],['ai','🤖 AI Nauczyciel']];
-let tab='oceny',attDate=today(),remarkKid='';
-const MOBILE_TABS=[['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['wiadomosci','✉️','Wiadomości'],['ai','🤖','AI']];
+const TABS=[['start','🏠 Start'],['oceny','📒 Oceny'],['obecnosc','✅ Obecność'],['tematy','📚 Tematy zajęć'],['uwagi','⭐ Uwagi'],['kotki','🐱 Kotki'],['sprawdziany','📝 Sprawdziany'],['historia','🕘 Historia ocen'],['kody','🔐 Kody rodziców'],['ustawienia','⚙️ Ustawienia'],['wiadomosci','✉️ Wiadomości'],['ai','🤖 AI Nauczyciel']];
+let tab='start',attDate=today(),remarkKid='';
+const MOBILE_TABS=[['start','🏠','Start'],['oceny','📒','Oceny'],['obecnosc','✅','Obecność'],['tematy','📚','Tematy'],['kotki','🐱','Kotki'],['uwagi','⭐','Uwagi'],['sprawdziany','📝','Sprawdziany'],['historia','🕘','Historia'],['kody','🔐','Kody'],['ustawienia','⚙️','Ustawienia'],['wiadomosci','✉️','Wiadomości'],['ai','🤖','AI']];
 function isMoreTabActive(){return window.matchMedia('(max-width:700px)').matches&&!MOBILE_TABS.slice(0,4).some(([id])=>id===tab)}
 function drawNav(){
   const small=window.matchMedia('(max-width:700px)').matches;
@@ -666,7 +666,7 @@ function render(){
   document.title='EduKot Nauczyciel';
   [...$('#nav').querySelectorAll('button')].forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   const main=$('#main');
-  main.innerHTML={oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
+  main.innerHTML={start:vStart,oceny:vOceny,obecnosc:vObecnosc,tematy:vTematy,uwagi:vUwagi,kotki:vKotki,sprawdziany:vSprawdziany,historia:vHistoria,kody:vKody,ustawienia:vUstawienia,wiadomosci:vWiadomosci,ai:vAI}[tab]();
   if(tab==='ustawienia'){const n=$('#teacherDisplayName');if(n)n.value=localStorage.getItem(TEACHER_NAME_KEY)||'';loadTeacherDisplayName();}
   if(tab==='wiadomosci'){const saved=localStorage.getItem(TEACHER_NAME_KEY)||'';const n=$('#messageSendForm [name=from]');if(n)n.value=saved;const inbox=$('#messageInboxForm [name=name]');if(inbox)inbox.value=saved;}
   main.classList.remove('ios-enter');
@@ -833,6 +833,31 @@ document.addEventListener('submit',async e=>{
   const chat=$('#aiMessages');if(chat)chat.scrollTop=chat.scrollHeight;
 });
 /* ============ Widoki ============ */
+function vStart(){
+  const date=today(),day=db.attendance[date]||{};
+  const total=db.kids.length;
+  const present=db.kids.filter(k=>day[k.id]==='o').length;
+  const absent=db.kids.filter(k=>day[k.id]==='nb').length;
+  const late=db.kids.filter(k=>day[k.id]==='sp').length;
+  const grades=db.kids.reduce((sum,k)=>sum+(k.grades||[]).length,0);
+  const upcoming=(db.tests||[]).filter(t=>t.date>=date).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
+  const recent=db.kids.flatMap(k=>(k.remarks||[]).map(r=>({...r,kidName:k.name,kidEmoji:k.emoji}))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3);
+  return `<h2>🏠 Witaj w EduKocie!</h2>
+    <p class="note">${fmt(date)} · ${esc(db.klass||'Twoja grupa')}</p>
+    <div class="grid2" style="margin:12px 0">
+      <div class="entry"><div class="meta">🐱 Uczniowie</div><strong style="font-size:28px">${total}</strong></div>
+      <div class="entry"><div class="meta">📒 Wystawione oceny</div><strong style="font-size:28px">${grades}</strong></div>
+      <div class="entry"><div class="meta">✅ Obecni dzisiaj</div><strong style="font-size:28px">${present}</strong><div class="note">Nieobecni: ${absent} · Spóźnieni: ${late}</div></div>
+      <div class="entry"><div class="meta">📝 Nadchodzące sprawdziany</div><strong style="font-size:28px">${upcoming.length}</strong></div>
+    </div>
+    <section class="entry"><h2>📅 Najbliższe sprawdziany</h2>
+      ${upcoming.length?upcoming.map(t=>`<div class="row"><div class="grow"><b>${esc(t.kind)}: ${esc(t.title)}</b><div class="meta">${fmt(t.date)}</div></div></div>`).join(''):'<p class="note">Brak zaplanowanych sprawdzianów. Możesz dodać termin w zakładce Sprawdziany.</p>'}
+    </section>
+    <section class="entry"><h2>⭐ Ostatnie uwagi i pochwały</h2>
+      ${recent.length?recent.map(r=>`<div class="row"><div class="grow"><b>${r.type==='p'?'⭐ Pochwała':'⚠️ Uwaga'} · ${esc(r.kidEmoji||'🐱')} ${esc(r.kidName)}</b><div>${esc(r.text)}</div><div class="meta">${fmt(r.date)}</div></div></div>`).join(''):'<p class="note">Nie ma jeszcze uwag ani pochwał.</p>'}
+    </section>
+    <div class="toolbar"><button class="btn primary" data-tab-jump="oceny" type="button" onclick="tab='oceny';render()">📒 Przejdź do ocen</button><button class="btn" type="button" onclick="tab='obecnosc';render()">✅ Sprawdź obecność</button><button class="btn" type="button" onclick="tab='sprawdziany';render()">📝 Zaplanuj sprawdzian</button></div>`;
+}
 function vOceny(){
   if(!db.kids.length)return'<h2>Oceny</h2>'+noKids();
   return'<h2>Oceny</h2>'+db.kids.map(k=>{
