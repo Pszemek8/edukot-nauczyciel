@@ -926,11 +926,35 @@ function vUwagi(){
 }
 
 function vKotki(){
-  return`<h2>Kotki 🐱</h2>
+  return`<h2>Uczniowie i grupy 🐱</h2>
+  <p class="note">Kliknij „Szczegóły”, aby zobaczyć podsumowanie wybranego kotka.</p>
   <div class="toolbar"><button class="btn primary" data-act="addkid">+ Dodaj kotka</button></div>
-  ${db.kids.map(k=>`<div class="row"><div class="name">${k.emoji} ${esc(k.name)}</div><div class="grow"></div>
+  ${db.kids.map(k=>`<div class="row"><div class="name">${k.emoji} ${esc(k.name)}</div><span class="avg">${(k.grades||[]).length} ocen</span><div class="grow"></div>
+    <button class="btn small" data-act="viewkid" data-kid="${k.id}">👀 Szczegóły</button>
     <button class="btn small" data-act="editkid" data-kid="${k.id}">zmień</button>
     <button class="btn small danger" data-act="delkid" data-kid="${k.id}">usuń</button></div>`).join('')||'<div class="empty">Dodaj pierwsze kotki do klasy.</div>'}`;
+}
+function viewKidModal(kid){
+  const grades=kid.grades||[],remarks=kid.remarks||[];
+  const values=grades.map(g=>Number(g.value)||0);
+  const average=values.length?(values.reduce((a,b)=>a+b,0)/values.length).toFixed(2).replace('.',','):'—';
+  const days=Object.values(db.attendance||{}).map(day=>day&&day[kid.id]).filter(Boolean);
+  const present=days.filter(v=>v==='o'||v==='sp').length;
+  const attendance=days.length?Math.round(present/days.length*100)+'%':'—';
+  const recentGrades=[...grades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+  const recentRemarks=[...remarks].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,4);
+  modal(`${kid.emoji} ${esc(kid.name)} — szczegóły`,`
+    <div class="grid2">
+      <div class="entry"><div class="meta">📒 Liczba ocen</div><strong>${grades.length}</strong></div>
+      <div class="entry"><div class="meta">⭐ Średnia</div><strong>${average}</strong></div>
+      <div class="entry"><div class="meta">✅ Frekwencja</div><strong>${attendance}</strong></div>
+      <div class="entry"><div class="meta">📝 Uwagi i pochwały</div><strong>${remarks.length}</strong></div>
+    </div>
+    <h3>Ostatnie oceny</h3>
+    ${recentGrades.length?recentGrades.map(g=>`<div class="row"><b>${esc(g.subject||'Przedmiot')}: ${gradeLabel(g)}</b><span class="grow"></span><span class="note">${fmt(g.date)}</span></div>`).join(''):'<p class="note">Brak ocen.</p>'}
+    <h3>Ostatnie uwagi i pochwały</h3>
+    ${recentRemarks.length?recentRemarks.map(r=>`<div class="entry"><div class="meta">${r.type==='p'?'⭐ Pochwała':'⚠️ Uwaga'} · ${fmt(r.date)}</div>${esc(r.text)}</div>`).join(''):'<p class="note">Brak wpisów.</p>'}
+  `,()=>{},'Zamknij');
 }
 
 
@@ -1085,6 +1109,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(act==='goklasa'){tab='kotki';render()}
+  else if(act==='viewkid'&&kid)viewKidModal(kid);
   else if(act==='addkid')kidModal();
   else if(act==='editkid')kidModal(kid);
   else if(act==='delkid'){if(confirm(`Usunąć ${kid.name} razem z ocenami i uwagami?`)){db.kids=db.kids.filter(k=>k!==kid);Object.values(db.attendance).forEach(d=>delete d[kid.id]);save();render()}}
