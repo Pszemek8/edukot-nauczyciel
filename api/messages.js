@@ -1,15 +1,8 @@
+import { redis } from "../edukot-kv.js";
 import { createHash, randomUUID } from "node:crypto";
 
 const send=(res,status,data)=>res.status(status).json(data);
 const hash=value=>createHash("sha256").update(String(value)).digest("hex");
-async function redis(command){
-  const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
-  if(!url||!token)throw new Error("Brakuje ustawień Upstash Redis w Vercel.");
-  const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(command)});
-  const j=await r.json();
-  if(!r.ok||j.error)throw new Error("Błąd bazy wiadomości.");
-  return j.result;
-}
 const syncKey=code=>"dziennik-kotow:sync:"+hash("dziennik-kotow:"+code);
 const teacherProfileKey=key=>"edukot:teacher-profile:"+hash(key);
 
