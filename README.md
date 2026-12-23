@@ -22,7 +22,6 @@ Na świeżej instalacji domyślny PIN nauczyciela to `0000`. Zmień go po pierws
 - jasny i ciemny motyw.
 
 ## Dodane opcje
-- plan lekcji z dniem i godziną,
 - kartkówki i sprawdziany,
 - historia ocen,
 - branding EduKot 2.0,
