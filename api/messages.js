@@ -3,7 +3,6 @@ import { createHash, randomUUID } from "node:crypto";
 
 const send=(res,status,data)=>res.status(status).json(data);
 const hash=value=>createHash("sha256").update(String(value)).digest("hex");
-import { redis } from "../edukot-kv.js";
 const syncKey=code=>"dziennik-kotow:sync:"+hash("dziennik-kotow:"+code);
 const teacherProfileKey=key=>"edukot:teacher-profile:"+hash(key);
 
