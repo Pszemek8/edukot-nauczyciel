@@ -12,7 +12,6 @@ const hash = (value) => createHash("sha256").update(String(value)).digest("hex")
 const CREDENTIALS_KEY = "edukot:passkeys:teacher";
 const CHALLENGE_TTL = 300;
 
-import { redis } from "../edukot-kv.js";
 
 function requestOrigin(req) {
   const origin = String(req.headers.origin || "");
