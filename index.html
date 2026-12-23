@@ -475,8 +475,8 @@ const ATT_ORDER=['','o','nb','sp','u'];
 
 const DEFAULT_PIN_HASH='5168ac4f6812c10d2074fd6e0d6048d8e1f1a123bb2f1fa5f691a04a9935c821'; // domyślny PIN 0000
 let db=load();
-function fresh(){return{pinHash:DEFAULT_PIN_HASH,updatedAt:0,school:'EduKot 2.0',klass:'Grupa Mruczków',kids:[],attendance:{},lessons:[],tests:[],timetable:[]}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));const r=d?Object.assign(fresh(),d):fresh();if(!r.pinHash)r.pinHash=DEFAULT_PIN_HASH;r.tests=r.tests||[];r.timetable=r.timetable||[];if(d&&!r.updatedAt)r.updatedAt=Date.now();return r}catch{return fresh()}}
+function fresh(){return{pinHash:DEFAULT_PIN_HASH,updatedAt:0,school:'EduKot 2.0',klass:'Grupa Mruczków',kids:[],attendance:{},lessons:[],tests:[]}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));const r=d?Object.assign(fresh(),d):fresh();if(!r.pinHash)r.pinHash=DEFAULT_PIN_HASH;r.tests=r.tests||[];if(d&&!r.updatedAt)r.updatedAt=Date.now();return r}catch{return fresh()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Nie udało się zapisać danych w przeglądarce.')}}
 function save(){db.updatedAt=Date.now();persist();schedulePush()}
 
