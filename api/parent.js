@@ -127,7 +127,6 @@ export default async function handler(req,res){
         child:safeChild,
         attendance,
         tests:Array.isArray(d.tests)?d.tests:[],
-        timetable:Array.isArray(d.timetable)?d.timetable:[],
         klass:d.klass||d.group||'EduKot 2.0',
         school:d.school||''
       });
