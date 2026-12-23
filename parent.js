@@ -6,7 +6,6 @@ const send=(res,n,d)=>res.status(n).json(d);
 const DAY=86400;
 const SESSION_TTL=30*DAY, REQUEST_TTL=7*DAY, INVITE_TTL=180*DAY;
 
-import { redis } from "./edukot-kv.js";
 
 // Klucz musi być identyczny jak w /api/sync.js
 const syncKey=code=>'dziennik-kotow:sync:'+hash('dziennik-kotow:'+code);
